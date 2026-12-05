@@ -86,8 +86,13 @@ command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 ||
     falta "o mingw-w64" "Arch/CachyOS: sudo pacman -S mingw-w64-gcc; Debian/Ubuntu: sudo apt install gcc-mingw-w64-x86-64"
 echo "== WinBridge: compilando (a primeira vez demora alguns minutos)"
 make -C "$repo" -j"$(nproc)" >/dev/null
+aberto() { pgrep -fx ".*$raiz/app/DeepSeek Harness.exe.*" >/dev/null 2>&1; }
 if [ $dev = 1 ]; then
     wb=$repo/build/winbridge
+elif aberto && [ -x "$wbdir/winbridge" ]; then
+    # trocar o binário com o app rodando quebraria os processos que ele ainda vai abrir
+    echo "aviso: o DeepSeek Harness está aberto; o WinBridge do app fica como está (feche e rode de novo para atualizar)"
+    wb=$wbdir/winbridge
 else
     # o mesmo arranjo do make install: o binário acha as DLLs em <pasta>/lib/x86_64-windows
     rm -rf "$wbdir.novo"
@@ -118,6 +123,14 @@ if [ -z "$instalador" ]; then
         mv "$instalador.part" "$instalador"
     fi
 fi
+# a mesma versão já instalada: não extrai de novo (o nome do instalador traz a versão)
+if [ -n "$instalador" ] && [ -f "$raiz/app/DeepSeek Harness.exe" ]; then
+    v=$(basename "$instalador" | sed -n 's/^deepseek-harness-\(.*\)-win-x64\.exe$/\1/p')
+    if [ -n "$v" ] && [ "$v" = "$(cat "$raiz/versao" 2>/dev/null)" ]; then
+        echo "== App: versão $v já instalada"
+        instalador=
+    fi
+fi
 if [ -n "$instalador" ]; then
     [ -f "$instalador" ] || { echo "$0: $instalador não existe" >&2; exit 1; }
     echo "== App: extraindo $(basename "$instalador")"
@@ -131,7 +144,7 @@ if [ -n "$instalador" ]; then
     [ -f "$raiz/app.novo/DeepSeek Harness.exe" ] || { echo "$0: o app-64.7z não tem DeepSeek Harness.exe" >&2; exit 1; }
     rm -rf "$tmp"
     trap - EXIT
-    if pgrep -fx ".*$raiz/app/DeepSeek Harness.exe.*" >/dev/null 2>&1; then
+    if aberto; then
         echo "$0: o DeepSeek Harness está aberto; feche e rode de novo para trocar a versão" >&2
         rm -rf "$raiz/app.novo"
         exit 1
@@ -183,6 +196,9 @@ exe="$exe"
 log="\$HOME/.cache/deepseek-harness.log"
 mkdir -p "\$HOME/.cache"
 [ -f "\$exe" ] || { echo "deepseek-harness: \$exe não existe; rode tools/instalar-deepseek-harness.sh" >&2; exit 1; }
+# o DXVK grava logs na pasta atual: sem log, e o app abre a partir da própria pasta
+export WB_ENV_DXVK_LOG_LEVEL="\${WB_ENV_DXVK_LOG_LEVEL:-none}"
+cd "\$(dirname "\$exe")" || exit 1
 # --no-sandbox: o sandbox do Chromium (tokens restritos, job objects) não existe no WinBridge.
 # --disable-gpu: o processo de GPU não consegue apresentar na janela de outro processo;
 # a composição por software desenha tudo. WB_DSH_FLAGS troca essas opções.
