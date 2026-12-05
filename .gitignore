@@ -3,3 +3,4 @@ build/
 *.d
 *.exe
 __pycache__/
+.repo-build/

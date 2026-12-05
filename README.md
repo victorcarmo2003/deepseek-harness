@@ -4,11 +4,46 @@ Este repositório roda o **DeepSeek Harness**, o app de desktop da DeepSeek que 
 
 O que funciona: abrir o app, entrar com a conta DeepSeek (o login abre no seu navegador), a tela de sessões e redimensionar a janela. Ainda não testado: conversas longas, o terminal do agente e abrir documentos do Office.
 
-Nenhum arquivo da DeepSeek vem neste repositório: o instalador baixa o app do site oficial (ou usa o que você baixou) e o extrai na sua máquina.
+Nenhum arquivo da DeepSeek vem neste repositório nem no pacote: o app é baixado do site oficial (ou do instalador que você baixou) e extraído na sua máquina. Projeto sem ligação com a DeepSeek.
 
 ## Instalar
 
-Precisa de uma sessão **Wayland** (Hyprland, KDE Plasma, GNOME, Sway…) e de uns 3 GB livres.
+Precisa de uma sessão **Wayland** (Hyprland, KDE Plasma, GNOME, Sway…), x86_64, e de uns 3 GB livres.
+
+### Arch Linux e derivados (CachyOS, EndeavourOS, Manjaro…)
+
+Primeiro adicione o repositório:
+
+```sh
+curl -fsSL https://victorcarmo2003.github.io/deepseek-harness/install.sh | sh
+```
+
+Depois instale:
+
+```sh
+sudo pacman -S deepseek-harness
+```
+
+`yay` e `paru` funcionam igual, e ele atualiza junto com o resto do sistema (`sudo pacman -Syu`). Abra **DeepSeek Harness** no menu de aplicativos, ou rode `deepseek-harness`.
+
+Na primeira abertura o app é baixado dos servidores da própria DeepSeek (uns 300 MB; uma notificação avisa), e antes de cada abertura uma versão nova é baixada se houver. Nenhum arquivo da DeepSeek fica hospedado aqui e o app não é modificado.
+
+<details>
+<summary>O que o script faz, ou adicionar o repositório à mão</summary>
+
+Ele acrescenta ao `/etc/pacman.conf` (pedindo a senha):
+
+```ini
+[deepseek-harness]
+SigLevel = Optional TrustAll
+Server = https://victorcarmo2003.github.io/deepseek-harness/$arch
+```
+
+e roda `sudo pacman -Sy`. Para tirar o pacote e o repositório: `curl -fsSL https://victorcarmo2003.github.io/deepseek-harness/install.sh | sh -s remove` (os seus dados ficam em `~/.local/share/deepseek-harness`).
+
+</details>
+
+### Outras distros (ou compilando você mesmo)
 
 **1. Dependências**
 
@@ -16,7 +51,7 @@ Arch, CachyOS, Manjaro, EndeavourOS:
 
 ```sh
 sudo pacman -S --needed git base-devel mingw-w64-gcc meson ninja glslang wayland-protocols \
-  wayland libxkbcommon freetype2 fontconfig libglvnd vulkan-icd-loader openssl python 7zip xdg-utils
+  wayland libxkbcommon freetype2 fontconfig libglvnd vulkan-icd-loader openssl python 7zip curl xdg-utils
 ```
 
 Debian 13, Ubuntu 24.04 ou mais novos:
@@ -24,10 +59,10 @@ Debian 13, Ubuntu 24.04 ou mais novos:
 ```sh
 sudo apt install git build-essential pkg-config gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 meson ninja-build \
   glslang-tools libwayland-dev wayland-protocols libxkbcommon-dev libfreetype-dev libfontconfig-dev \
-  libegl-dev libvulkan-dev libssl-dev python3 7zip xdg-utils
+  libegl-dev libvulkan-dev libssl-dev python3 7zip curl xdg-utils
 ```
 
-(Opcional: `libpulse` / `libpulse0` para som.)
+(Opcional: `libpulse` / `libpulse0` para som, `libnotify` / `libnotify-bin` para os avisos de download.)
 
 **2. Baixar este repositório e instalar**
 
@@ -37,27 +72,19 @@ cd deepseek-harness
 sh tools/instalar-deepseek-harness.sh
 ```
 
-A primeira vez compila o WinBridge (alguns minutos). O instalador:
+A primeira vez compila o WinBridge (alguns minutos). Se você já baixou o instalador do Harness de [deepseek.com/en/download](https://www.deepseek.com/en/download/) (`deepseek-harness-…-win-x64.exe` na pasta Downloads, ou passe o caminho como argumento), ele instala a partir dele; senão, o app é baixado do site da DeepSeek na primeira abertura. O launcher é o mesmo do pacote, com atualização automática.
 
-- procura o instalador do Harness na sua pasta de Downloads (`deepseek-harness-…-win-x64.exe`, baixado de [deepseek.com/en/download](https://www.deepseek.com/en/download/)); se não achar, baixa a versão mais nova do site oficial. Também dá para passar o caminho: `sh tools/instalar-deepseek-harness.sh ~/Downloads/deepseek-harness-0.2.2-rc.5-win-x64.exe`;
-- cria **"DeepSeek Harness" no menu de aplicativos**, com o ícone do app, e o comando `deepseek-harness`;
-- deixa a janela identificada como `deepseek harness.exe`, então a barra de tarefas e o Hyprland mostram o ícone certo, e o gerenciador de tarefas agrupa os processos como "DeepSeek Harness".
+### Depois de instalar
 
-**3. Abrir**
-
-Pelo menu de aplicativos, ou no terminal:
-
-```sh
-deepseek-harness
-```
-
-Clique em **Sign in**: o login abre no navegador e, depois de entrar, o app segue sozinho. Ou use **Add API Key** com uma chave da API da DeepSeek.
+- **"DeepSeek Harness" no menu de aplicativos**, com o ícone do app (o ícone aparece depois da primeira abertura, quando o app é baixado), e o comando `deepseek-harness`.
+- A janela é identificada como `deepseek harness.exe`: a barra de tarefas e o Hyprland mostram o ícone certo, e o gerenciador de tarefas agrupa os processos como "DeepSeek Harness".
+- Clique em **Sign in**: o login abre no navegador e, depois de entrar, o app segue sozinho. Ou use **Add API Key** com uma chave da API da DeepSeek.
 
 ## Atualizar, reinstalar, remover
 
-- **Versão nova do app:** baixe o instalador novo do site, feche o app e rode `sh tools/instalar-deepseek-harness.sh` de novo (dentro da pasta do repositório). O login e as configurações ficam.
-- **Correções deste repositório:** `git pull --recurse-submodules` e rode o instalador de novo.
-- **Remover:** `sh tools/instalar-deepseek-harness.sh --remover` tira o atalho, o ícone e o comando. O app e os seus dados ficam em `~/.local/share/deepseek-harness`; apague essa pasta para remover tudo.
+- **Versão nova do app:** o launcher confere no site da DeepSeek antes de abrir e baixa a nova sozinho. `deepseek-harness --update` força agora; `deepseek-harness --install arquivo.exe` instala de um instalador que você baixou. O login e as configurações ficam.
+- **Correções deste repositório:** pelo pacote, `sudo pacman -Syu`. Compilando: `git pull --recurse-submodules` e rode o instalador de novo.
+- **Remover:** pelo pacote, `sudo pacman -Rns deepseek-harness`. Compilando: `sh tools/instalar-deepseek-harness.sh --remover`. Nos dois casos o app e os seus dados ficam em `~/.local/share/deepseek-harness`; apague essa pasta para remover tudo.
 
 ## Se algo der errado
 

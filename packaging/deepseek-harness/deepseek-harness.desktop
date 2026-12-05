@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=DeepSeek Harness
+GenericName=AI agent
+GenericName[pt_BR]=Agente de IA
+Comment=DeepSeek Harness (Windows) on Linux through WinBridge
+Comment[pt_BR]=DeepSeek Harness (Windows) no Linux pelo WinBridge
+Exec=deepseek-harness
+Icon=deepseek-harness
+Terminal=false
+Categories=Development;Utility;
+Keywords=deepseek;harness;ai;agent;ia;agente;
+StartupNotify=true
+StartupWMClass=deepseek harness.exe

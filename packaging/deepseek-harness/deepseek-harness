@@ -1,0 +1,160 @@
+#!/bin/sh
+# deepseek-harness - opens the DeepSeek Harness (a Windows app) on Linux through WinBridge.
+#
+#   deepseek-harness [app options]       open the app
+#   deepseek-harness --update            download a new version now, if there is one
+#   deepseek-harness --install FILE.exe  install the app from an installer you downloaded
+#   deepseek-harness --version           installed app version
+#
+# The app comes from DeepSeek's own site: on the first start this script downloads the
+# official Windows installer (download.deepseek.com) and unpacks the app from it with 7z,
+# nothing from DeepSeek is shipped with it. Before each start it asks the site, without
+# downloading, which version is current; a new one is downloaded first (a notification
+# says so). Offline, the installed version opens.
+#
+# Files: the app and its "C:\" (login, settings) under ~/.local/share/deepseek-harness,
+# the icon under ~/.local/share/icons, the log in ~/.cache/deepseek-harness.log.
+# WB_DSH_UPDATE=0 skips the check; WB_DSH_FLAGS replaces the Chromium options.
+#
+# SPDX-License-Identifier: LGPL-2.1-or-later
+set -u
+
+wb=${WB_DSH_WINBRIDGE:-@WINBRIDGE@}
+url=${WB_DSH_URL:-https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe}
+share=${XDG_DATA_HOME:-$HOME/.local/share}
+data=$share/deepseek-harness
+app=$data/app
+exe=$app/DeepSeek\ Harness.exe
+icons=$share/icons/hicolor
+cache=${XDG_CACHE_HOME:-$HOME/.cache}
+log=$cache/deepseek-harness.log
+klass="deepseek harness.exe"        # the windows' app_id: the exe name in lower case
+
+say() { echo "deepseek-harness: $*" >&2; }
+notify() {
+    say "$2"
+    command -v notify-send >/dev/null 2>&1 &&
+        notify-send -a "DeepSeek Harness" -i deepseek-harness ${3:+-u "$3"} "$1" "$2" 2>/dev/null || true
+}
+installed() {
+    # tools/instalar-deepseek-harness.sh used to write it as "versao"
+    [ -f "$data/versao" ] && [ ! -f "$data/version" ] && mv "$data/versao" "$data/version" 2>/dev/null
+    cat "$data/version" 2>/dev/null
+}
+running() { pgrep -fx ".*$app/DeepSeek Harness.exe.*" >/dev/null 2>&1; }
+# the version is only in the installer's name (app/version is Electron's)
+name_version() { basename "$1" | sed -n 's/^deepseek-harness-\(.*\)-win-x64\.exe$/\1/p'; }
+
+# the app's own icon, in the user's icon theme, under our name and the windows' app_id
+icons() {
+    png=$app/resources/icon.png
+    [ -f "$png" ] || return 0
+    for t in 16 24 32 48 64 128 256 512; do
+        d=$icons/${t}x$t/apps
+        mkdir -p "$d" || return 0
+        if command -v magick >/dev/null 2>&1; then
+            magick "$png" -resize ${t}x$t "$d/deepseek-harness.png" 2>/dev/null || continue
+        elif python3 -c 'import PIL' 2>/dev/null; then
+            python3 -I -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).resize((int(sys.argv[3]),)*2, Image.LANCZOS).save(sys.argv[2])' \
+                "$png" "$d/deepseek-harness.png" $t 2>/dev/null || continue
+        elif [ $t = 512 ]; then
+            cp "$png" "$d/deepseek-harness.png"           # unscaled: the theme scales it
+        else
+            continue
+        fi
+        cp "$d/deepseek-harness.png" "$d/$klass.png"
+    done
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -f "$icons/index.theme" ] &&
+        gtk-update-icon-cache -q -t "$icons" 2>/dev/null
+    return 0
+}
+
+# install_from INSTALLER VERSION: the app from the official NSIS installer (its app-64.7z)
+install_from() {
+    command -v 7z >/dev/null 2>&1 || { notify "DeepSeek Harness" "7z is missing (package 7zip)" critical; return 1; }
+    if running; then say "the app is open; close it to change versions"; return 1; fi
+    mkdir -p "$data"
+    tmp=$(mktemp -d "$data/.unpack.XXXXXX") || return 1
+    if ! 7z x -y -o"$tmp" "$1" '$PLUGINSDIR/app-64.7z' >/dev/null ||
+       ! [ -f "$tmp/\$PLUGINSDIR/app-64.7z" ] ||
+       ! 7z x -y -o"$tmp/app" "$tmp/\$PLUGINSDIR/app-64.7z" >/dev/null ||
+       ! [ -f "$tmp/app/DeepSeek Harness.exe" ]; then
+        rm -rf "$tmp"
+        notify "DeepSeek Harness" "$(basename "$1") is not a DeepSeek Harness installer" critical
+        return 1
+    fi
+    rm -rf "$data/app.old"
+    [ -d "$app" ] && mv "$app" "$data/app.old"
+    mv "$tmp/app" "$app"
+    rm -rf "$tmp" "$data/app.old"
+    if [ -n "$2" ]; then echo "$2" >"$data/version"; else rm -f "$data/version"; fi
+    icons
+    say "installed ${2:-the app} in $app"
+}
+
+# the current version on DeepSeek's site (the installer's name), without downloading it
+remote_version() {
+    curl -sfIL --max-time 15 "$url" 2>/dev/null | tr -d '\r' |
+        sed -n 's/^[Cc]ontent-[Dd]isposition:.*filename="\{0,1\}deepseek-harness-\([^"; ]*\)-win-x64\.exe.*/\1/p' | tail -n1
+}
+
+update() {
+    command -v curl >/dev/null 2>&1 || return 1
+    v=$(remote_version)
+    if [ -z "$v" ]; then
+        [ -f "$exe" ] || notify "DeepSeek Harness" "could not reach download.deepseek.com to download the app" critical
+        return 1
+    fi
+    [ -f "$exe" ] && [ "$v" = "$(installed)" ] && return 0
+    running && return 0
+    if [ -f "$exe" ]; then notify "DeepSeek Harness" "Downloading version $v before opening…"
+    else notify "DeepSeek Harness" "Downloading the app from DeepSeek (300 MB) on the first start…"; fi
+    mkdir -p "$cache"
+    f=$cache/deepseek-harness-$v-win-x64.exe
+    if ! curl -fL --silent --show-error --retry 2 -o "$f.part" "$url"; then
+        rm -f "$f.part"
+        if [ -f "$exe" ]; then notify "DeepSeek Harness" "the download failed; opening the installed version" critical
+        else notify "DeepSeek Harness" "the download failed" critical; fi
+        return 1
+    fi
+    mv "$f.part" "$f"
+    install_from "$f" "$v"
+    r=$?
+    rm -f "$f"
+    return $r
+}
+
+case ${1:-} in
+    --version) v=$(installed); [ -n "$v" ] && echo "$v" || { say "not installed yet"; exit 1; }; exit 0 ;;
+    --update) update; exit $? ;;
+    --install)
+        [ -n "${2:-}" ] && [ -f "$2" ] || { say "usage: deepseek-harness --install deepseek-harness-VERSION-win-x64.exe"; exit 2; }
+        install_from "$2" "$(name_version "$2")"; exit $? ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+[ -x "$wb" ] || { notify "DeepSeek Harness" "WinBridge not found at $wb" critical; exit 1; }
+[ "${WB_DSH_UPDATE:-1}" = 0 ] || update
+[ -f "$exe" ] || exit 1
+[ -f "$icons/48x48/apps/deepseek-harness.png" ] || icons
+
+export WB_PREFIX="${WB_PREFIX:-$data/prefix}"
+mkdir -p "$WB_PREFIX" "$cache"
+# DXVK writes logs to the current folder: none, and the app starts from its own folder
+export WB_ENV_DXVK_LOG_LEVEL="${WB_ENV_DXVK_LOG_LEVEL:-none}"
+cd "$app" || exit 1
+# --no-sandbox: Chromium's sandbox (restricted tokens, job objects) does not exist here.
+# --disable-gpu: the GPU process cannot present into another process's window; software
+# compositing draws everything.
+# shellcheck disable=SC2086
+set -- ${WB_DSH_FLAGS:---no-sandbox --disable-gpu} "$@"
+# in an app-<desktop id>-*.scope, as desktops do: task managers show the app and its
+# child processes as "DeepSeek Harness"
+if [ -z "${WB_SEM_SCOPE:-}" ] && command -v systemd-run >/dev/null 2>&1 && command -v systemd-escape >/dev/null 2>&1 &&
+   systemctl --user show-environment >/dev/null 2>&1; then
+    exec systemd-run --user --scope --slice=app.slice --quiet --collect \
+        --description="DeepSeek Harness" \
+        --unit="app-$(systemd-escape deepseek-harness)-$$.scope" \
+        "$wb" "$exe" "$@" >"$log" 2>&1
+fi
+exec "$wb" "$exe" "$@" >"$log" 2>&1

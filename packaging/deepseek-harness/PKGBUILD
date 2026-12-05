@@ -1,0 +1,61 @@
+# Maintainer: H4K0R <https://github.com/victorcarmo2003>
+
+pkgname=deepseek-harness
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="DeepSeek Harness (Windows) on Linux through WinBridge; downloads the app from DeepSeek"
+arch=(x86_64)
+url="https://github.com/victorcarmo2003/deepseek-harness"
+license=(LGPL-2.1-or-later)
+depends=(
+    glibc
+    wayland
+    libxkbcommon
+    freetype2
+    fontconfig
+    libglvnd
+    vulkan-icd-loader
+    openssl
+    7zip
+    curl
+    xdg-utils
+    sh
+)
+makedepends=(git python mingw-w64-gcc meson ninja glslang wayland-protocols)
+optdepends=(
+    'libpulse: sound'
+    'libnotify: download notifications'
+    'imagemagick: icon in every size (otherwise one 512 px icon)'
+)
+options=(!lto !debug !strip)
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$pkgname"
+    # DXVK and its own submodules (vulkan headers, spirv, dxbc-spirv, libdisplay-info)
+    git submodule update --init --recursive
+}
+
+build() {
+    cd "$pkgname"
+    # The PE DLLs are freestanding mingw code: keep makepkg's host CFLAGS off them.
+    unset CFLAGS CXXFLAGS LDFLAGS
+    make -j"$(nproc)"
+}
+
+package() {
+    cd "$pkgname"
+    # A WinBridge of its own, as make install lays it out (the binary finds its DLLs in
+    # <dir>/lib/x86_64-windows): no /usr/bin/winbridge, so it sits beside a winbridge package.
+    local wb=/usr/lib/$pkgname/winbridge
+    install -Dm755 build/winbridge "$pkgdir$wb/winbridge"
+    install -Dm755 build/lib/winbridge-gui.so "$pkgdir$wb/lib/winbridge-gui.so"
+    install -d "$pkgdir$wb/lib/x86_64-windows"
+    install -m644 build/lib/x86_64-windows/*.dll build/lib/x86_64-windows/*.exe "$pkgdir$wb/lib/x86_64-windows/"
+    sed "s|@WINBRIDGE@|$wb/winbridge|" packaging/deepseek-harness/deepseek-harness >launcher
+    install -Dm755 launcher "$pkgdir/usr/bin/deepseek-harness"
+    install -Dm644 packaging/deepseek-harness/deepseek-harness.desktop \
+        "$pkgdir/usr/share/applications/deepseek-harness.desktop"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
