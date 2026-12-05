@@ -68,7 +68,8 @@ struct wb_object {
             int   fd;
             int   owns_fd;
             char *path;            /* Unix path (NULL for std streams / pipes) */
-            int   is_dir;
+            int   is_dir;          /* a directory, or a link to one */
+            int   is_link;         /* the symlink itself (FILE_OPEN_REPARSE_POINT): reparse point */
             int   is_pipe;
             int   append;          /* FILE_APPEND_DATA without FILE_WRITE_DATA */
             int   delete_on_close;
@@ -226,6 +227,8 @@ NTSTATUS wb_pipe_cancel(wb_object *o, PIO_STATUS_BLOCK which);    /* which NULL:
 int      wb_pipe_pending(wb_object *o);
 NTSTATUS wb_pipe_set_info(wb_object *o, const void *info, ULONG len, ULONG cls);
 NTSTATUS wb_pipe_query_info(wb_object *o, void *info, ULONG len, ULONG cls, ULONG *need);
+NTSTATUS wb_file_fsctl(wb_object *o, ULONG code, void *in, ULONG in_len, void *out, ULONG out_len, ULONG_PTR *info);
+int wb_path_is_link(const char *path);
 
 /* ---------------- processes (process.c) ---------------- */
 

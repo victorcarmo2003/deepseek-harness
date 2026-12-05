@@ -41,7 +41,9 @@ static void remove_tree(const char *dir)
         do {
             if (t_streq(fd.cFileName, ".") || t_streq(fd.cFileName, "..")) continue;
             t_join(path, dir, "\\", fd.cFileName);
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(path);
+            if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ==
+                (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) RemoveDirectoryA(path);   /* a link: not into it */
+            else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(path);
             else { SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL); DeleteFileA(path); }
         } while (FindNextFileA(f, &fd));
         FindClose(f);
@@ -172,6 +174,93 @@ static void test_dirs(void)
     t_check(t_streq(full, "C:\\a\\c\\"), "GetFullPathName(C:/a/b/../c/) = C:\\a\\c\\", 0);
 }
 
+static int read_text(const char *name, char *buf, DWORD cap)
+{
+    HANDLE h = CreateFileA(name, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+    DWORD got = 0;
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    ReadFile(h, buf, cap - 1, &got, NULL);
+    buf[got] = 0;
+    CloseHandle(h);
+    return 1;
+}
+
+/* symbolic links, junctions and hard links: Linux symlinks and links underneath */
+static void test_links(void)
+{
+    char buf[64], target[300], *part;
+    CreateDirectoryA("lk", NULL);
+    CreateDirectoryA("lk\\target", NULL);
+    write_file("lk\\target\\f.txt", "linked");
+    GetFullPathNameA("lk\\target", sizeof target, target, &part);
+
+    t_check(CreateSymbolicLinkA("lk\\dl", target, SYMBOLIC_LINK_FLAG_DIRECTORY), "CreateSymbolicLink to a directory", GetLastError());
+    DWORD a = GetFileAttributesA("lk\\dl");
+    t_check(a == (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT), "a directory link is DIRECTORY | REPARSE_POINT", a);
+    t_check(read_text("lk\\dl\\f.txt", buf, sizeof buf) && t_streq(buf, "linked"), "read a file through the link", 0);
+    t_check(CreateSymbolicLinkA("lk\\fl", "target\\f.txt", 0), "CreateSymbolicLink, relative, to a file", GetLastError());
+    t_check(read_text("lk\\fl", buf, sizeof buf) && t_streq(buf, "linked"), "read through the relative link", 0);
+
+    WIN32_FIND_DATAA fd;
+    HANDLE f = FindFirstFileA("lk\\dl", &fd);
+    t_check(f != INVALID_HANDLE_VALUE && (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && fd.dwReserved0 == IO_REPARSE_TAG_SYMLINK,
+            "FindFirstFile gives the reparse tag", fd.dwReserved0);
+    if (f != INVALID_HANDLE_VALUE) FindClose(f);
+
+    static BYTE rp[16384];
+    DWORD got = 0;
+    HANDLE h = CreateFileA("lk\\dl", 0, 0, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    BOOL ok = h != INVALID_HANDLE_VALUE && DeviceIoControl(h, FSCTL_GET_REPARSE_POINT, NULL, 0, rp, sizeof rp, &got, NULL);
+    USHORT po = *(USHORT *)(rp + 12), pl = *(USHORT *)(rp + 14);
+    WCHAR *print = (WCHAR *)(rp + 20 + po);
+    int tail = ok && pl >= 14 && print[pl / 2 - 7] == '\\' && print[pl / 2 - 1] == 't' && print[1] == ':';
+    t_check(ok && *(DWORD *)rp == IO_REPARSE_TAG_SYMLINK && tail, "FSCTL_GET_REPARSE_POINT: X:\\...\\target", got);
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+
+    /* a junction the way libuv makes one: an empty directory, then the mount point */
+    CreateDirectoryA("lk\\j", NULL);
+    h = CreateFileA("lk\\j", GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    WCHAR wt[300];
+    int n = MultiByteToWideChar(CP_UTF8, 0, target, -1, wt, 300) - 1;
+    BYTE *b = rp;
+    memset(b, 0, 64);
+    *(DWORD *)b = IO_REPARSE_TAG_MOUNT_POINT;
+    USHORT sl = (USHORT)((n + 4) * 2), pln = (USHORT)(n * 2);
+    *(USHORT *)(b + 4) = (USHORT)(8 + sl + 2 + pln + 2);
+    *(USHORT *)(b + 8) = 0;  *(USHORT *)(b + 10) = sl;
+    *(USHORT *)(b + 12) = (USHORT)(sl + 2); *(USHORT *)(b + 14) = pln;
+    WCHAR *names = (WCHAR *)(b + 16);
+    names[0] = '\\'; names[1] = '?'; names[2] = '?'; names[3] = '\\';
+    memcpy(names + 4, wt, (size_t)n * 2);
+    names[4 + n] = 0;
+    memcpy(names + 5 + n, wt, (size_t)n * 2);
+    names[5 + 2 * n] = 0;
+    ok = h != INVALID_HANDLE_VALUE && DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, b, 8 + *(USHORT *)(b + 4), NULL, 0, &got, NULL);
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    t_check(ok && read_text("lk\\j\\f.txt", buf, sizeof buf) && t_streq(buf, "linked"), "junction with FSCTL_SET_REPARSE_POINT", GetLastError());
+
+    t_check(CreateHardLinkA("lk\\h.txt", "lk\\target\\f.txt", NULL) && read_text("lk\\h.txt", buf, sizeof buf) && t_streq(buf, "linked"),
+            "CreateHardLink", GetLastError());
+    h = CreateFileA("lk\\h.txt", GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+    BY_HANDLE_FILE_INFORMATION bhi;
+    t_check(GetFileInformationByHandle(h, &bhi) && bhi.nNumberOfLinks == 2, "two names for one file", bhi.nNumberOfLinks);
+    CloseHandle(h);
+
+    /* removing a link leaves the target alone */
+    t_check(RemoveDirectoryA("lk\\dl") && RemoveDirectoryA("lk\\j") && DeleteFileA("lk\\fl") && DeleteFileA("lk\\h.txt"),
+            "RemoveDirectory / DeleteFile on the links", GetLastError());
+    t_check(read_text("lk\\target\\f.txt", buf, sizeof buf) && t_streq(buf, "linked"), "the target is still there", 0);
+
+    /* FileDispositionInfoEx refuses a full directory, as remove_all expects */
+    h = CreateFileA("lk", DELETE, 7, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    DWORD disp = 3;                                   /* FILE_DISPOSITION_DELETE | POSIX_SEMANTICS */
+    ok = SetFileInformationByHandle(h, 21 /* FileDispositionInfoEx */, &disp, sizeof disp);
+    t_check(!ok && GetLastError() == ERROR_DIR_NOT_EMPTY, "deleting a full directory -> ERROR_DIR_NOT_EMPTY", GetLastError());
+    CloseHandle(h);
+    remove_tree("lk");
+    t_check(GetFileAttributesA("lk") == INVALID_FILE_ATTRIBUTES, "links removed", 0);
+}
+
 static void test_drives_devices(void)
 {
     DWORD drives = GetLogicalDrives();
@@ -255,6 +344,7 @@ int start(void)
     t_out("fs_basic: files, directories, environment, time\n");
     test_files();
     test_dirs();
+    test_links();
     test_drives_devices();
     test_environment();
     test_time_system();

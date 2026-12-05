@@ -659,7 +659,18 @@ static int try_recv(struct wb_sock *s, sock_op *op)
     if (op->flags & W_MSG_PEEK) fl |= MSG_PEEK;
     s->ev_enabled |= (op->flags & W_MSG_OOB) ? FD_OOB : FD_READ;
 
-    ssize_t r = total ? recvmsg(s->fd, &mh, fl) : 0;
+    ssize_t r;
+    if (total) {
+        r = recvmsg(s->fd, &mh, fl);
+    } else {
+        /* A zero-byte receive is a readiness probe (libuv issues one per TCP
+         * read, then reads non-blocking): on Windows it completes only when
+         * data or the end of the stream arrives. Completing it at once spins
+         * the caller's loop. Peek one byte without consuming it. */
+        char probe;
+        r = recv(s->fd, &probe, 1, (fl & ~MSG_WAITALL) | MSG_PEEK);
+        if (r > 0) r = 0;
+    }
     if (s->type == 2 && sock_trace() && !(r < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))) {
         int e = r < 0 ? errno : 0;
         trace_addr("recv", s->fd, op->addr && r >= 0 ? &from : NULL, (long)r, e);

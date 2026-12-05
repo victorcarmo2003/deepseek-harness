@@ -735,7 +735,8 @@ NTSTATUS wb_NtFsControlFile(HANDLE FileHandle, HANDLE Event, PVOID ApcRoutine, P
         }
         break;
     default:
-        st = STATUS_INVALID_DEVICE_REQUEST;
+        st = kind ? STATUS_INVALID_DEVICE_REQUEST
+                  : wb_file_fsctl(o, FsControlCode, InputBuffer, InputBufferLength, OutputBuffer, OutputBufferLength, &info);
         break;
     }
     wb_obj_release(o);

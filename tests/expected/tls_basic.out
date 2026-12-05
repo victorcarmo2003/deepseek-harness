@@ -28,6 +28,8 @@ PASS  CredDeleteW
 PASS  deleted credential is gone
 PASS  CertOpenSystemStore ROOT
 PASS  ROOT store has trusted roots
+PASS  collection with ROOT twice
+PASS  collection enumerates a repeated store once
 PASS  PFXIsPFXBlob
 PASS  PFXVerifyPassword refuses a wrong password
 PASS  PFXImportCertStore with a wrong password fails

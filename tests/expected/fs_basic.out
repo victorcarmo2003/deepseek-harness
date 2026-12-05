@@ -37,6 +37,20 @@ PASS  DeleteFile(directory) -> ERROR_ACCESS_DENIED
   *: ./ ../ C.txt copy.txt Hello.TXT Sub/
 PASS  GetFullPathName(..\x\.\y.txt)
 PASS  GetFullPathName(C:/a/b/../c/) = C:\a\c\
+PASS  CreateSymbolicLink to a directory
+PASS  a directory link is DIRECTORY | REPARSE_POINT
+PASS  read a file through the link
+PASS  CreateSymbolicLink, relative, to a file
+PASS  read through the relative link
+PASS  FindFirstFile gives the reparse tag
+PASS  FSCTL_GET_REPARSE_POINT: X:\...\target
+PASS  junction with FSCTL_SET_REPARSE_POINT
+PASS  CreateHardLink
+PASS  two names for one file
+PASS  RemoveDirectory / DeleteFile on the links
+PASS  the target is still there
+PASS  deleting a full directory -> ERROR_DIR_NOT_EMPTY
+PASS  links removed
 PASS  GetLogicalDrives has C: and Z:
 PASS  GetDriveType
 PASS  C:\ is a directory

@@ -269,19 +269,113 @@ K32 HRESULT CopyFile2(LPCWSTR src, LPCWSTR dst, const COPYFILE2_EXTENDED_PARAMET
     return (HRESULT)(0x80070000u | (e & 0xFFFF));
 }
 
+/* FileLinkInformation on the existing file: a Linux hard link */
 K32 BOOL CreateHardLinkW(LPCWSTR link, LPCWSTR target, LPSECURITY_ATTRIBUTES sa)
 {
-    (void)link; (void)target; (void)sa;
-    SetLastError(ERROR_NOT_SUPPORTED);
-    return FALSE;
+    (void)sa;
+    if (!link || !target) { SetLastError(ERROR_INVALID_PARAMETER); return FALSE; }
+    HANDLE h;
+    NTSTATUS st = k32_open(target, FILE_READ_ATTRIBUTES, FILE_NON_DIRECTORY_FILE, &h);
+    if (!NT_SUCCESS(st)) return k32_fail(st);
+    UNICODE_STRING nt;
+    if (!k32_nt_path(link, &nt)) { NtClose(h); return FALSE; }
+    ULONG len = 20 + nt.Length;
+    FILE_RENAME_INFORMATION *li = k32_alloc(len + 2);
+    if (!li) { RtlFreeUnicodeString(&nt); NtClose(h); SetLastError(ERROR_NOT_ENOUGH_MEMORY); return FALSE; }
+    memset(li, 0, len);
+    li->FileNameLength = nt.Length;
+    memcpy(li->FileName, nt.Buffer, nt.Length);
+    RtlFreeUnicodeString(&nt);
+    IO_STATUS_BLOCK iosb;
+    st = NtSetInformationFile(h, &iosb, li, len, FileLinkInformation);
+    k32_free(li);
+    NtClose(h);
+    if (st == STATUS_OBJECT_NAME_COLLISION) { SetLastError(ERROR_ALREADY_EXISTS); return FALSE; }
+    return NT_SUCCESS(st) ? TRUE : k32_fail(st);
 }
 
-/* an unprivileged process without developer mode gets exactly this on Windows */
+#define SYMBOLIC_LINK_FLAG_DIRECTORY 1
+
+/* a symbolic link is a reparse point (FSCTL_SET_REPARSE_POINT): the host
+ * makes it a Linux symlink. Allowed without privileges, as in developer
+ * mode; a relative target stays relative. */
 K32 BOOLEAN CreateSymbolicLinkW(LPCWSTR link, LPCWSTR target, DWORD flags)
 {
-    (void)link; (void)target; (void)flags;
-    SetLastError(ERROR_PRIVILEGE_NOT_HELD);
-    return FALSE;
+    if (!link || !target || !*target) { SetLastError(ERROR_INVALID_PARAMETER); return FALSE; }
+    int dir = (flags & SYMBOLIC_LINK_FLAG_DIRECTORY) != 0;
+    /* \\?\ and \??\ prefixes (Node passes namespaced paths): the DOS path */
+    if ((target[0] == '\\' && (target[1] == '\\' || target[1] == '?') && target[2] == '?' && target[3] == '\\'))
+        target += 4;
+    int abs = (((target[0] | 0x20) >= 'a' && (target[0] | 0x20) <= 'z') && target[1] == ':') ||
+              target[0] == '\\' || target[0] == '/';
+    WCHAR full[1024];
+    const WCHAR *print = target;
+    if (abs) {
+        DWORD n = GetFullPathNameW(target, 1024, full, NULL);
+        if (!n || n >= 1024) { SetLastError(ERROR_INVALID_PARAMETER); return FALSE; }
+        print = full;
+    }
+    size_t pl = 0;
+    while (print[pl]) pl++;
+    size_t sl = pl + (abs ? 4 : 0);
+    size_t dlen = 12 + (sl + pl) * 2;
+    if (dlen > 0xFFFF) { SetLastError(ERROR_FILENAME_EXCED_RANGE); return FALSE; }
+    uint8_t *buf = k32_alloc(8 + dlen);
+    if (!buf) { SetLastError(ERROR_NOT_ENOUGH_MEMORY); return FALSE; }
+    ULONG tag = IO_REPARSE_TAG_SYMLINK, rel = abs ? 0 : SYMLINK_FLAG_RELATIVE;
+    USHORT v[6] = { (USHORT)dlen, 0, 0, (USHORT)(sl * 2), (USHORT)(sl * 2), (USHORT)(pl * 2) };
+    memcpy(buf, &tag, 4);
+    memcpy(buf + 4, v, 12);                       /* DataLength, Reserved, Subst off/len, Print off/len */
+    memcpy(buf + 16, &rel, 4);
+    WCHAR *names = (WCHAR *)(buf + 20);
+    size_t k = 0;
+    if (abs) { names[0] = '\\'; names[1] = '?'; names[2] = '?'; names[3] = '\\'; k = 4; }
+    memcpy(names + k, print, pl * 2);
+    memcpy(names + sl, print, pl * 2);
+
+    /* the placeholder: an empty directory or file, opened as a reparse point */
+    UNICODE_STRING nt;
+    if (!k32_nt_path(link, &nt)) { k32_free(buf); return FALSE; }
+    OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, &nt, OBJ_CASE_INSENSITIVE, NULL, NULL };
+    IO_STATUS_BLOCK iosb;
+    HANDLE h;
+    NTSTATUS st = NtCreateFile(&h, GENERIC_WRITE | DELETE | SYNCHRONIZE, &oa, &iosb, NULL, 0, 7, FILE_CREATE,
+                               (dir ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE) | FILE_OPEN_REPARSE_POINT |
+                               FILE_SYNCHRONOUS_IO_NONALERT, NULL, 0);
+    RtlFreeUnicodeString(&nt);
+    if (!NT_SUCCESS(st)) {
+        k32_free(buf);
+        if (st == STATUS_OBJECT_NAME_COLLISION) { SetLastError(ERROR_ALREADY_EXISTS); return FALSE; }
+        return k32_fail(st);
+    }
+    st = NtFsControlFile(h, NULL, NULL, NULL, &iosb, FSCTL_SET_REPARSE_POINT, buf, (ULONG)(8 + dlen), NULL, 0);
+    k32_free(buf);
+    if (!NT_SUCCESS(st)) {
+        BOOLEAN del = TRUE;
+        NtSetInformationFile(h, &iosb, &del, sizeof del, FileDispositionInformation);
+    }
+    NtClose(h);
+    return NT_SUCCESS(st) ? TRUE : k32_fail(st);
+}
+
+K32 BOOLEAN CreateSymbolicLinkA(LPCSTR link, LPCSTR target, DWORD flags)
+{
+    WCHAR *wl = link ? k32_a_to_w(link) : NULL, *wt = target ? k32_a_to_w(target) : NULL;
+    BOOLEAN r = (link && !wl) || (target && !wt) ? (SetLastError(ERROR_NOT_ENOUGH_MEMORY), FALSE)
+                                               : CreateSymbolicLinkW(wl, wt, flags);
+    k32_free(wl);
+    k32_free(wt);
+    return r;
+}
+
+K32 BOOL CreateHardLinkA(LPCSTR link, LPCSTR target, LPSECURITY_ATTRIBUTES sa)
+{
+    WCHAR *wl = link ? k32_a_to_w(link) : NULL, *wt = target ? k32_a_to_w(target) : NULL;
+    BOOL r = (link && !wl) || (target && !wt) ? (SetLastError(ERROR_NOT_ENOUGH_MEMORY), FALSE)
+                                            : CreateHardLinkW(wl, wt, sa);
+    k32_free(wl);
+    k32_free(wt);
+    return r;
 }
 
 /* change notifications: an event nobody ever signals (callers poll anyway) */

@@ -40,6 +40,7 @@
 
 #define FILE_DIRECTORY_FILE      0x00000001
 #define FILE_DELETE_ON_CLOSE     0x00001000   /* FILE_NON_DIRECTORY_FILE: nttypes.h */
+#define FILE_OPEN_REPARSE_POINT  0x00200000   /* open a symlink itself, not what it points to */
 
 #define FILE_EXECUTE             0x0020
 #define FILE_READ_ATTRIBUTES     0x0080
@@ -54,12 +55,23 @@
 #define FILE_ATTRIBUTE_DIRECTORY 0x00000010
 #define FILE_ATTRIBUTE_ARCHIVE   0x00000020
 #define FILE_ATTRIBUTE_NORMAL    0x00000080
+#define FILE_ATTRIBUTE_REPARSE_POINT 0x00000400
+
+/* ---- reparse points: Linux symlinks (docs/filesystem.md) ---- */
+#define IO_REPARSE_TAG_MOUNT_POINT 0xA0000003u   /* junction */
+#define IO_REPARSE_TAG_SYMLINK     0xA000000Cu
+#define SYMLINK_FLAG_RELATIVE      1
+#define FSCTL_SET_REPARSE_POINT    0x000900A4
+#define FSCTL_GET_REPARSE_POINT    0x000900A8
+#define FSCTL_DELETE_REPARSE_POINT 0x000900AC
+#define STATUS_NOT_A_REPARSE_POINT    ((NTSTATUS)0xC0000275)
+#define STATUS_IO_REPARSE_DATA_INVALID ((NTSTATUS)0xC0000278)
 
 /* ---- information classes ---- */
 enum {
     FileDirectoryInformation = 1, FileFullDirectoryInformation = 2, FileBothDirectoryInformation = 3,
     FileBasicInformation = 4, FileStandardInformation = 5, FileInternalInformation = 6,
-    FileAccessInformation = 8, FileNameInformation = 9, FileRenameInformation = 10,
+    FileAccessInformation = 8, FileNameInformation = 9, FileRenameInformation = 10, FileLinkInformation = 11,
     FileNamesInformation = 12, FileDispositionInformation = 13, FilePositionInformation = 14,
     FileModeInformation = 16, FileAllInformation = 18, FileAllocationInformation = 19,
     FileEndOfFileInformation = 20, FileNetworkOpenInformation = 34, FileAttributeTagInformation = 35,

@@ -468,6 +468,8 @@ CopyFile2
 CreateFile2
 CreateHardLinkW
 CreateSymbolicLinkW
+CreateSymbolicLinkA
+CreateHardLinkA
 DeviceIoControl
 FindCloseChangeNotification
 FindFirstChangeNotificationW

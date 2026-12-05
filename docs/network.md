@@ -36,6 +36,7 @@ Detalhes que seguem o Windows:
 - connect não bloqueante sempre devolve `WSAEWOULDBLOCK`, mesmo que conecte na hora;
 - `ConnectEx` exige socket já com `bind`;
 - `AcceptEx` grava os endereços como `[ULONG len][sockaddr]` depois dos dados recebidos, e `GetAcceptExSockaddrs` os lê de volta;
+- um `recv`/`WSARecv` de 0 bytes num socket de stream (a libuv faz um por leitura TCP, como sonda) só termina quando há dado ou o fim da conexão, como no Windows; terminar na hora deixava o loop da libuv girando a 100 % de CPU;
 - `WSAEventSelect`/`WSAAsyncSelect` seguem as regras de reabilitação: cada evento é registrado uma vez, `recv`/`accept`/um send que bloquearia o reabilitam, e o nível é conferido de novo com `poll()`, então dado sobrando dispara `FD_READ` outra vez;
 - `select` vira `NtWbSockPoll` (o `WSAPoll` passa direto); connect que falhou aparece em `exceptfds`.
 

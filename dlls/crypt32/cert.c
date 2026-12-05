@@ -248,6 +248,17 @@ static c_ctx *next_in(store *s, c_ctx *prev)
     return c;
 }
 
+/* A collection may hold one store several times: system stores of the same
+ * name are one object here, and Chromium adds "ROOT" from every location
+ * (local machine, current user, group policy...). Enumerate each store once,
+ * at its first position, or going from the end of one copy to the start of
+ * the next would cycle forever. */
+static int first_member(store *s, DWORD i)
+{
+    for (DWORD k = 0; k < i; k++) if (s->members[k] == s->members[i]) return 0;
+    return 1;
+}
+
 c_ctx *store_enum(store *s, c_ctx *prev)
 {
     store_lock();
@@ -262,7 +273,8 @@ c_ctx *store_enum(store *s, c_ctx *prev)
             if (i < s->n_members) c = next_in(s->members[i], prev);
             if (!c) i++;
         }
-        for (; !c && i < s->n_members; i++) c = s->members[i]->kind == 0 ? next_in(s->members[i], NULL) : NULL;
+        for (; !c && i < s->n_members; i++)
+            if (s->members[i]->kind == 0 && first_member(s, i)) c = next_in(s->members[i], NULL);
     }
     if (c) c->refs++;
     if (prev) ctx_release_locked(prev);

@@ -45,7 +45,7 @@ Fora por enquanto: Negotiate/NTLM/Kerberos, ALPN, renegociação, retomada de se
 
 ## Certificados e stores
 
-`ROOT` e `AuthRoot` são carregados do bundle de CAs do host (`/etc/ssl/certs/ca-certificates.crt` e caminhos alternativos de outras distros) na primeira abertura, uma vez por processo. `MY`, `CA` e os demais começam vazios. Nada é persistido: um `CertAddCertificateContextToStore` num store de sistema vale até o processo sair.
+Um store de sistema é um objeto só por nome. Uma coleção que recebe o mesmo store mais de uma vez (o Chromium junta o `ROOT` de cada local) enumera cada um uma vez. `ROOT` e `AuthRoot` são carregados do bundle de CAs do host (`/etc/ssl/certs/ca-certificates.crt` e caminhos alternativos de outras distros) na primeira abertura, uma vez por processo. `MY`, `CA` e os demais começam vazios. Nada é persistido: um `CertAddCertificateContextToStore` num store de sistema vale até o processo sair.
 
 A chave de um PFX importado fica no próprio contexto, numa propriedade privada (`0xFFF0`, PKCS#8) ao lado de um `CERT_KEY_PROV_INFO` com container `WinBridge-PFX-<hex>`. É dali que o `secur32` a lê. `CERT_FIND_HAS_PRIVATE_KEY` encontra esse certificado.
 

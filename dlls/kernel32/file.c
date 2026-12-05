@@ -14,6 +14,7 @@
 #define FILE_FLAG_BACKUP_SEMANTICS   0x02000000
 #define FILE_FLAG_OVERLAPPED         0x40000000
 #define FILE_FLAG_DELETE_ON_CLOSE    0x04000000
+#define FILE_FLAG_OPEN_REPARSE_POINT 0x00200000
 #define FILE_LIST_DIRECTORY          0x0001
 
 #define INVALID_FILE_SIZE        0xFFFFFFFFu
@@ -73,6 +74,7 @@ K32 HANDLE CreateFileW(LPCWSTR name, DWORD access, DWORD share, LPSECURITY_ATTRI
     ULONG options = (flags & FILE_FLAG_OVERLAPPED) ? 0 : FILE_SYNCHRONOUS_IO_NONALERT;
     if (!(flags & FILE_FLAG_BACKUP_SEMANTICS)) options |= FILE_NON_DIRECTORY_FILE;
     if (flags & FILE_FLAG_DELETE_ON_CLOSE) options |= FILE_DELETE_ON_CLOSE;
+    if (flags & FILE_FLAG_OPEN_REPARSE_POINT) options |= FILE_OPEN_REPARSE_POINT;
     HANDLE h;
     NTSTATUS st = NtCreateFile(&h, access | SYNCHRONIZE | FILE_READ_ATTRIBUTES, &oa, &iosb, NULL,
                                flags & 0xFFFF, 7, disp[creation], options, NULL, 0);
@@ -328,7 +330,8 @@ K32 BOOL SetFileTime(HANDLE h, const FILETIME *create, const FILETIME *access, c
 K32 BOOL DeleteFileW(LPCWSTR name)
 {
     HANDLE h;
-    NTSTATUS st = k32_open(name, DELETE, FILE_NON_DIRECTORY_FILE | FILE_DELETE_ON_CLOSE, &h);
+    /* a symbolic link goes, not what it points to */
+    NTSTATUS st = k32_open(name, DELETE, FILE_NON_DIRECTORY_FILE | FILE_DELETE_ON_CLOSE | FILE_OPEN_REPARSE_POINT, &h);
     if (!NT_SUCCESS(st)) return k32_fail(st);
     NtClose(h);                                       /* deleted on close */
     return TRUE;
@@ -367,7 +370,7 @@ K32 BOOL CreateDirectoryA(LPCSTR name, LPSECURITY_ATTRIBUTES sa)
 K32 BOOL RemoveDirectoryW(LPCWSTR name)
 {
     HANDLE h;
-    NTSTATUS st = k32_open(name, DELETE, FILE_DIRECTORY_FILE, &h);
+    NTSTATUS st = k32_open(name, DELETE, FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT, &h);
     if (!NT_SUCCESS(st)) return k32_fail(st);
     IO_STATUS_BLOCK iosb;
     BOOLEAN del = 1;
@@ -497,6 +500,9 @@ static BOOL find_next_entry(find_t *f, WIN32_FIND_DATAW *fd, int first)
     fd->ftLastWriteTime = k32_ft(e->LastWriteTime);
     fd->nFileSizeHigh = (DWORD)((uint64_t)e->EndOfFile.QuadPart >> 32);
     fd->nFileSizeLow = (DWORD)e->EndOfFile.QuadPart;
+    /* the reparse tag (EaSize of the entry): std::filesystem and others tell
+     * a symlink from a directory by it, and must not recurse into a link */
+    if (e->FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) fd->dwReserved0 = *(ULONG *)(f->buf + 0x40);
     ULONG n = e->FileNameLength / 2 < 259 ? e->FileNameLength / 2 : 259;
     memcpy(fd->cFileName, (WCHAR *)(f->buf + 0x5E), n * 2);
     fd->cFileName[n] = 0;

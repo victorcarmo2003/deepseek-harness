@@ -169,17 +169,10 @@ K32 BOOL SetFileCompletionNotificationModes(HANDLE h, BYTE flags)
     return NT_SUCCESS(st) ? TRUE : k32_fail(st);
 }
 
-#define FSCTL_GET_REPARSE_POINT 0x000900A8
-#define ERROR_NOT_A_REPARSE_POINT 4390
-
 K32 BOOL DeviceIoControl(HANDLE h, DWORD code, LPVOID in, DWORD in_len, LPVOID out, DWORD out_len,
                          LPDWORD returned, OVERLAPPED *ov)
 {
     if (returned) *returned = 0;
-    if (code == FSCTL_GET_REPARSE_POINT) {                     /* no reparse points on Linux files */
-        SetLastError(ERROR_NOT_A_REPARSE_POINT);
-        return FALSE;
-    }
     IO_STATUS_BLOCK local;
     PIO_STATUS_BLOCK iosb = ov ? (PIO_STATUS_BLOCK)ov : &local;
     HANDLE ev = ov ? ov_event(ov) : NULL;

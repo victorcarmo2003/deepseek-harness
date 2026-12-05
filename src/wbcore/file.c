@@ -12,6 +12,7 @@
 #include "wbcore.h"
 #include "wb/fileinfo.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -91,7 +92,8 @@ void wb_file_destroy(wb_object *o)
     if (o->u.file.cport) wb_obj_release(o->u.file.cport);
     if (o->u.file.owns_fd) close(o->u.file.fd);
     if (o->u.file.delete_on_close && o->u.file.path) {
-        if (o->u.file.is_dir) rmdir(o->u.file.path);
+        if (o->u.file.is_link) unlink(o->u.file.path);
+        else if (o->u.file.is_dir) rmdir(o->u.file.path);
         else unlink(o->u.file.path);
     }
     free_listing(o);
@@ -159,6 +161,250 @@ static int stat_path(const char *path, finfo *f)
     return 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* symbolic links = reparse points                                     */
+/* A Linux symlink is what Windows calls a symbolic link or a junction:
+ * opened with FILE_OPEN_REPARSE_POINT it is the link itself, with
+ * FILE_ATTRIBUTE_REPARSE_POINT, the target's kind (a link to a directory is
+ * a directory) and IO_REPARSE_TAG_SYMLINK; FSCTL_SET/GET/DELETE_REPARSE_POINT
+ * create and read it. Drive roots (dosdevices/c: is itself a link) never are. */
+
+static int is_drive_root(const char *path)
+{
+    size_t n = strlen(path);
+    return n >= 2 && path[n - 1] == ':' && strstr(path, "/dosdevices/") != NULL;
+}
+
+int wb_path_is_link(const char *path)
+{
+    struct stat sb;
+    return path && !is_drive_root(path) && lstat(path, &sb) == 0 && S_ISLNK(sb.st_mode);
+}
+
+/* the link's own times; kind from the target; no size */
+static void as_link(const char *path, finfo *f)
+{
+    struct stat t;
+    f->is_dir = stat(path, &t) == 0 && S_ISDIR(t.st_mode);
+    f->attrs = (f->is_dir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_ARCHIVE) | FILE_ATTRIBUTE_REPARSE_POINT;
+    f->size = f->alloc = 0;
+}
+
+/* a path as GetFileAttributes sees it: a link is not followed */
+static int stat_path_nofollow(const char *path, finfo *f)
+{
+    if (!wb_path_is_link(path)) return stat_path(path, f);
+    struct statx sx;
+    if (statx(AT_FDCWD, path, AT_SYMLINK_NOFOLLOW, STATX_BASIC_STATS | STATX_BTIME, &sx) != 0) return -1;
+    finfo_from_statx(&sx, f);
+    as_link(path, f);
+    return 0;
+}
+
+static int stat_obj(wb_object *o, finfo *f)
+{
+    if (stat_fd(o->u.file.fd, f) != 0) return -1;
+    if (o->u.file.is_link && o->u.file.path) as_link(o->u.file.path, f);
+    return 0;
+}
+
+static NTSTATUS open_link(PHANDLE out, const char *path, PIO_STATUS_BLOCK iosb, ULONG options)
+{
+    struct stat t;
+    int dir = stat(path, &t) == 0 && S_ISDIR(t.st_mode);
+    if (dir && (options & FILE_NON_DIRECTORY_FILE)) return STATUS_FILE_IS_A_DIRECTORY;
+    if (!dir && (options & FILE_DIRECTORY_FILE) && stat(path, &t) == 0) return STATUS_NOT_A_DIRECTORY;
+    int fd = open(path, O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return wb_errno_to_status(errno);
+    wb_object *o = new_file(fd, 1, path);
+    if (!o) { close(fd); return STATUS_NO_MEMORY; }
+    o->u.file.is_link = 1;
+    o->u.file.is_dir = dir;
+    o->u.file.delete_on_close = (options & FILE_DELETE_ON_CLOSE) != 0;
+    NTSTATUS st = wb_handle_alloc(o, out);
+    wb_obj_release(o);
+    if (!NT_SUCCESS(st)) return st;
+    iosb->u.Status = STATUS_SUCCESS;
+    iosb->Information = FILE_OPENED;
+    return STATUS_SUCCESS;
+}
+
+/* an NT path for a link target that may not exist yet: the case-insensitive
+ * lookup when it can, else the drive's folder plus the name as written */
+static NTSTATUS target_to_unix(const WCHAR *name, ULONG chars, char *out, size_t cap)
+{
+    UNICODE_STRING us = { (USHORT)(chars * 2), (USHORT)(chars * 2), (WCHAR *)name };
+    OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, &us, OBJ_CASE_INSENSITIVE, NULL, NULL };
+    if (NT_SUCCESS(wb_nt_path_to_unix(&oa, out, cap))) return STATUS_SUCCESS;
+    char p[PATH_MAX];
+    if (wb_utf16_to_utf8(name, chars, p, sizeof p) < 0) return STATUS_OBJECT_NAME_INVALID;
+    const char *q = p;
+    if (!strncmp(q, "\\??\\", 4) || !strncmp(q, "\\\\?\\", 4)) q += 4;
+    if (!isalpha((unsigned char)q[0]) || q[1] != ':') return STATUS_IO_REPARSE_DATA_INVALID;
+    int n = snprintf(out, cap, "%s/dosdevices/%c:%s%s", wb_prefix_dir(), tolower((unsigned char)q[0]),
+                     q[2] ? "" : "/", q + 2);
+    if (n < 0 || (size_t)n >= cap) return STATUS_OBJECT_NAME_INVALID;
+    for (char *c = out; *c; c++) if (*c == '\\') *c = '/';
+    return STATUS_SUCCESS;
+}
+
+/* a Unix link target as a DOS path, by its text (it may not exist) */
+static void target_to_dos(const char *t, char *out, size_t cap)
+{
+    char dd[PATH_MAX], dc[PATH_MAX];
+    snprintf(dd, sizeof dd, "%s/dosdevices/", wb_prefix_dir());
+    snprintf(dc, sizeof dc, "%s/drive_c", wb_prefix_dir());
+    size_t ndd = strlen(dd), ndc = strlen(dc);
+    if (!strncmp(t, dd, ndd) && isalpha((unsigned char)t[ndd]) && t[ndd + 1] == ':')
+        snprintf(out, cap, "%c:%s", toupper((unsigned char)t[ndd]), t[ndd + 2] ? t + ndd + 2 : "/");
+    else if (!strncmp(t, dc, ndc) && (t[ndc] == '/' || !t[ndc]))
+        snprintf(out, cap, "C:%s", t[ndc] ? t + ndc : "/");
+    else if (wb_unix_to_dos_path(t, out, cap) < 0)
+        snprintf(out, cap, "Z:%s", t);
+    for (char *c = out; *c; c++) if (*c == '/') *c = '\\';
+}
+
+/* FSCTL_SET_REPARSE_POINT: the empty directory or file the handle names
+ * becomes a symlink to the target (symbolic link or junction alike) */
+static NTSTATUS set_reparse(wb_object *o, const uint8_t *in, ULONG len)
+{
+    if (!o->u.file.path || !in) return STATUS_INVALID_PARAMETER;
+    if (len < 8) return STATUS_IO_REPARSE_DATA_INVALID;
+    ULONG tag;
+    USHORT dlen;
+    memcpy(&tag, in, 4);
+    memcpy(&dlen, in + 4, 2);
+    ULONG hdr = tag == IO_REPARSE_TAG_SYMLINK ? 12 : tag == IO_REPARSE_TAG_MOUNT_POINT ? 8 : 0;
+    if (!hdr) return (NTSTATUS)0xC0000276;                       /* STATUS_IO_REPARSE_TAG_INVALID */
+    if (8u + dlen > len || dlen < hdr) return STATUS_IO_REPARSE_DATA_INVALID;
+    const uint8_t *d = in + 8;
+    USHORT so, sl, po, pl;
+    ULONG flags = 0;
+    memcpy(&so, d, 2); memcpy(&sl, d + 2, 2); memcpy(&po, d + 4, 2); memcpy(&pl, d + 6, 2);
+    if (hdr == 12) memcpy(&flags, d + 8, 4);
+    ULONG room = dlen - hdr;
+    if ((ULONG)so + sl > room || (ULONG)po + pl > room) return STATUS_IO_REPARSE_DATA_INVALID;
+    if (!sl) { so = po; sl = pl; }                               /* only a print name */
+    if (!sl || (so | sl) & 1) return STATUS_IO_REPARSE_DATA_INVALID;
+    WCHAR name[PATH_MAX];
+    ULONG chars = sl / 2;
+    if (chars >= PATH_MAX) return STATUS_OBJECT_NAME_INVALID;
+    memcpy(name, d + hdr + so, sl);
+    name[chars] = 0;
+
+    char target[PATH_MAX];
+    if (flags & SYMLINK_FLAG_RELATIVE) {
+        if (wb_utf16_to_utf8(name, chars, target, sizeof target) < 0) return STATUS_OBJECT_NAME_INVALID;
+        for (char *c = target; *c; c++) if (*c == '\\') *c = '/';
+    } else {
+        NTSTATUS st = target_to_unix(name, chars, target, sizeof target);
+        if (!NT_SUCCESS(st)) return st;
+    }
+
+    const char *path = o->u.file.path;
+    struct stat sb;
+    if (lstat(path, &sb) != 0) return wb_errno_to_status(errno);
+    int was_dir = S_ISDIR(sb.st_mode);
+    if (S_ISREG(sb.st_mode) && sb.st_size) return STATUS_IO_REPARSE_DATA_INVALID;
+    if ((was_dir ? rmdir(path) : unlink(path)) != 0) return wb_errno_to_status(errno);
+    if (symlink(target, path) != 0) {
+        int e = errno;
+        if (was_dir) mkdir(path, sb.st_mode & 07777);
+        else if (S_ISREG(sb.st_mode)) { int fd = open(path, O_CREAT | O_WRONLY | O_CLOEXEC, sb.st_mode & 07777); if (fd >= 0) close(fd); }
+        return wb_errno_to_status(e);
+    }
+    /* the handle now stands for the link */
+    int fd = open(path, O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    if (fd >= 0) {
+        if (o->u.file.owns_fd) close(o->u.file.fd);
+        o->u.file.fd = fd;
+        o->u.file.owns_fd = 1;
+    }
+    o->u.file.is_link = 1;
+    struct stat t;
+    o->u.file.is_dir = was_dir || (stat(path, &t) == 0 && S_ISDIR(t.st_mode));
+    return STATUS_SUCCESS;
+}
+
+static void put_w(uint8_t *p, const char *s, ULONG *chars)
+{
+    WCHAR w[PATH_MAX];
+    int n = wb_utf8_to_utf16(s, w, PATH_MAX);
+    if (n < 0) n = 0;
+    memcpy(p, w, (size_t)n * 2);
+    *chars = (ULONG)n;
+}
+
+/* FSCTL_GET_REPARSE_POINT: a symbolic link's REPARSE_DATA_BUFFER */
+static NTSTATUS get_reparse(wb_object *o, uint8_t *out, ULONG len, ULONG_PTR *info)
+{
+    if (!o->u.file.is_link || !o->u.file.path) return STATUS_NOT_A_REPARSE_POINT;
+    char t[PATH_MAX];
+    ssize_t n = readlink(o->u.file.path, t, sizeof t - 1);
+    if (n < 0) return errno == EINVAL ? STATUS_NOT_A_REPARSE_POINT : wb_errno_to_status(errno);
+    t[n] = 0;
+    char print[PATH_MAX + 8], subst[PATH_MAX + 16];
+    ULONG flags = 0;
+    if (t[0] == '/') {
+        target_to_dos(t, print, PATH_MAX);
+        snprintf(subst, sizeof subst, "\\??\\%s", print);
+    } else {
+        snprintf(print, sizeof print, "%s", t);
+        for (char *c = print; *c; c++) if (*c == '/') *c = '\\';
+        snprintf(subst, sizeof subst, "%s", print);
+        flags = SYMLINK_FLAG_RELATIVE;
+    }
+    uint8_t *tmp = malloc(8 + 12 + 2 * 2 * (PATH_MAX + 16));
+    if (!tmp) return STATUS_NO_MEMORY;
+    uint8_t *names = tmp + 20;
+    ULONG sc, pc;
+    put_w(names, subst, &sc);
+    put_w(names + sc * 2, print, &pc);
+    USHORT dlen = (USHORT)(12 + (sc + pc) * 2);
+    ULONG tag = IO_REPARSE_TAG_SYMLINK;
+    USHORT zero = 0, so = 0, sl = (USHORT)(sc * 2), po = (USHORT)(sc * 2), pl = (USHORT)(pc * 2);
+    memcpy(tmp, &tag, 4); memcpy(tmp + 4, &dlen, 2); memcpy(tmp + 6, &zero, 2);
+    memcpy(tmp + 8, &so, 2); memcpy(tmp + 10, &sl, 2); memcpy(tmp + 12, &po, 2); memcpy(tmp + 14, &pl, 2);
+    memcpy(tmp + 16, &flags, 4);
+    ULONG total = 8u + dlen;
+    if (!out || len < 20) { free(tmp); return STATUS_BUFFER_TOO_SMALL; }
+    ULONG copy = total < len ? total : len;
+    memcpy(out, tmp, copy);
+    free(tmp);
+    *info = copy;
+    return copy < total ? STATUS_BUFFER_OVERFLOW : STATUS_SUCCESS;
+}
+
+/* FSCTL_DELETE_REPARSE_POINT: the link becomes an empty directory or file again */
+static NTSTATUS delete_reparse(wb_object *o)
+{
+    if (!o->u.file.is_link || !o->u.file.path) return STATUS_NOT_A_REPARSE_POINT;
+    const char *path = o->u.file.path;
+    int dir = o->u.file.is_dir;
+    if (unlink(path) != 0) return wb_errno_to_status(errno);
+    int fd = -1;
+    if (dir) { if (mkdir(path, 0777) == 0) fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC); }
+    else fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC, 0666);
+    if (fd < 0) return wb_errno_to_status(errno);
+    if (o->u.file.owns_fd) close(o->u.file.fd);
+    o->u.file.fd = fd;
+    o->u.file.owns_fd = 1;
+    o->u.file.is_link = 0;
+    return STATUS_SUCCESS;
+}
+
+/* the file system controls that land on plain files (pipe.c has the rest) */
+NTSTATUS wb_file_fsctl(wb_object *o, ULONG code, void *in, ULONG in_len, void *out, ULONG out_len, ULONG_PTR *info)
+{
+    *info = 0;
+    switch (code) {
+    case FSCTL_SET_REPARSE_POINT:    return set_reparse(o, in, in_len);
+    case FSCTL_GET_REPARSE_POINT:    return get_reparse(o, out, out_len, info);
+    case FSCTL_DELETE_REPARSE_POINT: return delete_reparse(o);
+    default:                         return STATUS_INVALID_DEVICE_REQUEST;
+    }
+}
+
 static void fill_basic(const finfo *f, FILE_BASIC_INFORMATION *b)
 {
     b->CreationTime = f->create; b->LastAccessTime = f->access;
@@ -190,6 +436,10 @@ static NTSTATUS create_file(PHANDLE out, ACCESS_MASK access, POBJECT_ATTRIBUTES 
     char path[PATH_MAX];
     NTSTATUS st = wb_nt_path_to_unix(oa, path, sizeof path);
     if (!NT_SUCCESS(st)) return st;
+
+    if ((options & FILE_OPEN_REPARSE_POINT) && (disposition == FILE_OPEN || disposition == FILE_OPEN_IF) &&
+        wb_path_is_link(path))
+        return open_link(out, path, iosb, options);
 
     struct stat sb;
     int exists = stat(path, &sb) == 0;
@@ -450,7 +700,7 @@ NTSTATUS wb_NtQueryInformationFile(HANDLE FileHandle, PIO_STATUS_BLOCK IoStatusB
     finfo f;
     ULONG need = 0;
     memset(&f, 0, sizeof f);
-    if (stat_fd(o->u.file.fd, &f) != 0) { st = wb_errno_to_status(errno); goto out; }
+    if (stat_obj(o, &f) != 0) { st = wb_errno_to_status(errno); goto out; }
     st = STATUS_SUCCESS;
 
     switch (FileInformationClass) {
@@ -496,7 +746,7 @@ NTSTATUS wb_NtQueryInformationFile(HANDLE FileHandle, PIO_STATUS_BLOCK IoStatusB
         need = 8;
         if (Length < need) { st = STATUS_INFO_LENGTH_MISMATCH; break; }
         ((ULONG *)FileInformation)[0] = f.attrs;
-        ((ULONG *)FileInformation)[1] = 0;
+        ((ULONG *)FileInformation)[1] = o->u.file.is_link ? IO_REPARSE_TAG_SYMLINK : 0;
         break;
     case FileNameInformation:
     case FileNormalizedNameInformation:
@@ -560,23 +810,44 @@ out:
     return st;
 }
 
-static NTSTATUS rename_file(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULONG len)
+/* the new name of FileRenameInformation and FileLinkInformation (same layout) */
+static NTSTATUS info_target(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULONG len, char *target, size_t cap);
+
+/* FileLinkInformation: a hard link to the file under the new name */
+static NTSTATUS link_file(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULONG len)
+{
+    char target[PATH_MAX];
+    NTSTATUS st = info_target(o, ri, len, target, sizeof target);
+    if (!NT_SUCCESS(st)) return st;
+    if (o->u.file.is_dir) return STATUS_FILE_IS_A_DIRECTORY;
+    if (link(o->u.file.path, target) != 0) {
+        if (errno != EEXIST || !ri->ReplaceIfExists) return wb_errno_to_status(errno);
+        if (unlink(target) != 0 || link(o->u.file.path, target) != 0) return wb_errno_to_status(errno);
+    }
+    return STATUS_SUCCESS;
+}
+
+static NTSTATUS info_target(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULONG len, char *target, size_t cap)
 {
     if (len < 20 || ri->FileNameLength > len - 20 || !o->u.file.path) return STATUS_INVALID_PARAMETER;
-    char target[PATH_MAX];
     UNICODE_STRING us = { (USHORT)ri->FileNameLength, (USHORT)ri->FileNameLength, (WCHAR *)ri->FileName };
-    NTSTATUS st;
     if (!ri->RootDirectory && ri->FileNameLength && ri->FileName[0] != '\\') {
-        /* plain name: rename within the same directory */
+        /* plain name: in the same directory */
         char name[NAME_MAX * 4];
         if (wb_utf16_to_utf8(ri->FileName, ri->FileNameLength / 2, name, sizeof name) < 0) return STATUS_OBJECT_NAME_INVALID;
         const char *slash = strrchr(o->u.file.path, '/');
-        snprintf(target, sizeof target, "%.*s/%s", (int)(slash ? slash - o->u.file.path : 0), o->u.file.path, name);
-    } else {
-        OBJECT_ATTRIBUTES oa = { sizeof oa, ri->RootDirectory, &us, OBJ_CASE_INSENSITIVE, NULL, NULL };
-        st = wb_nt_path_to_unix(&oa, target, sizeof target);
-        if (!NT_SUCCESS(st)) return st;
+        snprintf(target, cap, "%.*s/%s", (int)(slash ? slash - o->u.file.path : 0), o->u.file.path, name);
+        return STATUS_SUCCESS;
     }
+    OBJECT_ATTRIBUTES oa = { sizeof oa, ri->RootDirectory, &us, OBJ_CASE_INSENSITIVE, NULL, NULL };
+    return wb_nt_path_to_unix(&oa, target, cap);
+}
+
+static NTSTATUS rename_file(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULONG len)
+{
+    char target[PATH_MAX];
+    NTSTATUS st = info_target(o, ri, len, target, sizeof target);
+    if (!NT_SUCCESS(st)) return st;
     unsigned flags = ri->ReplaceIfExists ? 0 : RENAME_NOREPLACE;
     if (!strcmp(target, o->u.file.path)) return STATUS_SUCCESS;
     if (renameat2(AT_FDCWD, o->u.file.path, AT_FDCWD, target, flags) != 0) {
@@ -589,6 +860,16 @@ static NTSTATUS rename_file(wb_object *o, const FILE_RENAME_INFORMATION *ri, ULO
     free(o->u.file.path);
     o->u.file.path = strdup(target);
     return STATUS_SUCCESS;
+}
+
+static int dir_empty(const char *path)
+{
+    DIR *d = opendir(path);
+    struct dirent *de;
+    int empty = 1;
+    while (d && (de = readdir(d))) if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..")) { empty = 0; break; }
+    if (d) closedir(d);
+    return empty;
 }
 
 NTSTATUS wb_NtSetInformationFile(HANDLE FileHandle, PIO_STATUS_BLOCK IoStatusBlock, PVOID FileInformation,
@@ -653,23 +934,34 @@ NTSTATUS wb_NtSetInformationFile(HANDLE FileHandle, PIO_STATUS_BLOCK IoStatusBlo
         break;
     }
     case FileDispositionInformation:
-        if (Length < 1) { st = STATUS_INFO_LENGTH_MISMATCH; break; }
-        if (*(BOOLEAN *)FileInformation && o->u.file.is_dir && o->u.file.path) {
-            DIR *d = opendir(o->u.file.path);           /* non-empty directories cannot be deleted */
-            struct dirent *de;
-            int empty = 1;
-            while (d && (de = readdir(d))) if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..")) { empty = 0; break; }
-            if (d) closedir(d);
-            if (!empty) { st = STATUS_DIRECTORY_NOT_EMPTY; break; }
+    case FileDispositionInformationEx: {
+        ULONG flags;
+        if (FileInformationClass == FileDispositionInformation) {
+            if (Length < 1) { st = STATUS_INFO_LENGTH_MISMATCH; break; }
+            flags = *(BOOLEAN *)FileInformation ? 1 : 0;
+        } else {
+            if (Length < 4) { st = STATUS_INFO_LENGTH_MISMATCH; break; }
+            flags = *(ULONG *)FileInformation;
         }
-        o->u.file.delete_on_close = *(BOOLEAN *)FileInformation != 0;
+        int del = flags & 1;                          /* FILE_DISPOSITION_DELETE */
+        if (del && o->u.file.is_dir && !o->u.file.is_link && o->u.file.path && !dir_empty(o->u.file.path)) {
+            st = STATUS_DIRECTORY_NOT_EMPTY;          /* std::filesystem::remove_all recurses on this */
+            break;
+        }
+        if (del && (flags & 2) && o->u.file.path) {   /* FILE_DISPOSITION_POSIX_SEMANTICS: the name goes now */
+            int r = o->u.file.is_link || !o->u.file.is_dir ? unlink(o->u.file.path) : rmdir(o->u.file.path);
+            if (r != 0) { st = wb_errno_to_status(errno); break; }
+            o->u.file.delete_on_close = 0;
+            break;
+        }
+        o->u.file.delete_on_close = del;
         break;
-    case FileDispositionInformationEx:
-        if (Length < 4) { st = STATUS_INFO_LENGTH_MISMATCH; break; }
-        o->u.file.delete_on_close = (*(ULONG *)FileInformation & 1) != 0;   /* FILE_DISPOSITION_DELETE */
-        break;
+    }
     case FileRenameInformation:
         st = rename_file(o, FileInformation, Length);
+        break;
+    case FileLinkInformation:
+        st = link_file(o, FileInformation, Length);
         break;
     default:
         st = STATUS_INVALID_INFO_CLASS;
@@ -687,7 +979,7 @@ NTSTATUS wb_NtQueryAttributesFile(POBJECT_ATTRIBUTES ObjectAttributes, PVOID Fil
     NTSTATUS st = wb_nt_path_to_unix(ObjectAttributes, path, sizeof path);
     if (!NT_SUCCESS(st)) return st;
     finfo f;
-    if (stat_path(path, &f) != 0) return wb_errno_to_status(errno);
+    if (stat_path_nofollow(path, &f) != 0) return wb_errno_to_status(errno);
     fill_basic(&f, FileInformation);
     return STATUS_SUCCESS;
 }
@@ -698,7 +990,7 @@ NTSTATUS wb_NtQueryFullAttributesFile(POBJECT_ATTRIBUTES ObjectAttributes, PVOID
     NTSTATUS st = wb_nt_path_to_unix(ObjectAttributes, path, sizeof path);
     if (!NT_SUCCESS(st)) return st;
     finfo f;
-    if (stat_path(path, &f) != 0) return wb_errno_to_status(errno);
+    if (stat_path_nofollow(path, &f) != 0) return wb_errno_to_status(errno);
     fill_network(&f, FileInformation);
     return STATUS_SUCCESS;
 }
@@ -709,6 +1001,7 @@ NTSTATUS wb_NtDeleteFile(POBJECT_ATTRIBUTES ObjectAttributes)
     NTSTATUS st = wb_nt_path_to_unix(ObjectAttributes, path, sizeof path);
     if (!NT_SUCCESS(st)) return st;
     struct stat sb;
+    if (wb_path_is_link(path)) return unlink(path) == 0 ? STATUS_SUCCESS : wb_errno_to_status(errno);
     if (stat(path, &sb) != 0) return wb_errno_to_status(errno);
     if ((S_ISDIR(sb.st_mode) ? rmdir(path) : unlink(path)) != 0) return wb_errno_to_status(errno);
     return STATUS_SUCCESS;
@@ -909,7 +1202,7 @@ NTSTATUS wb_NtQueryDirectoryFile(HANDLE FileHandle, HANDLE Event, PVOID ApcRouti
         char full[PATH_MAX];
         snprintf(full, sizeof full, "%s/%s", o->u.file.path, name);
         finfo f;
-        if (stat_path(full, &f) != 0) { o->u.file.pos++; continue; }   /* dangling link */
+        if (stat_path_nofollow(full, &f) != 0) { o->u.file.pos++; continue; }
 
         ULONG size = hdr + (ULONG)wn * 2;
         ULONG start = (used + 7) & ~7u;
@@ -931,6 +1224,9 @@ NTSTATUS wb_NtQueryDirectoryFile(HANDLE FileHandle, HANDLE Event, PVOID ApcRouti
             di->AllocationSize.QuadPart = f.alloc;
             di->FileAttributes = f.attrs;
             di->FileNameLength = (ULONG)wn * 2;
+            /* EaSize carries the reparse tag in the classes that have it */
+            if (FileInformationClass != FileDirectoryInformation && (f.attrs & FILE_ATTRIBUTE_REPARSE_POINT))
+                *(ULONG *)(e + 0x40) = IO_REPARSE_TAG_SYMLINK;
             if (FileInformationClass == FileIdBothDirectoryInformation) *(uint64_t *)(e + 0x60) = f.ino;
             if (FileInformationClass == FileIdFullDirectoryInformation) *(uint64_t *)(e + 0x48) = f.ino;
         }

@@ -339,11 +339,23 @@ USHORT RtlCaptureStackBackTrace(ULONG skip, ULONG count, PVOID *frames, PULONG h
     CONTEXT ctx;
     ULONG n = 0, sum = 0;
     RtlCaptureContext(&ctx);
+    /* stay on this thread's stack, as RtlWalkFrameChain does: a frame with no
+     * unwind data (JIT code) can leave a garbage Rsp, and reading through it
+     * would fault inside the walk */
+    uint64_t stack_base = *(uint64_t *)(nt_teb() + 0x08), stack_limit = *(uint64_t *)(nt_teb() + 0x10);
     for (ULONG depth = 0; n < count && depth < skip + count + 1; depth++) {
         uint64_t base, frame;
         PVOID data;
+        if (ctx.Rsp < stack_limit || ctx.Rsp + 8 > stack_base || (ctx.Rsp & 7)) break;
         PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(ctx.Rip, &base, NULL);
         if (f) {
+            /* a frame register the unwind starts from must point into the stack too */
+            const UNWIND_INFO *ui = (const UNWIND_INFO *)(uintptr_t)(base + f->UnwindData);
+            unsigned freg = ui->frame_reg;
+            if (freg) {
+                uint64_t fv = (&ctx.Rax)[freg];
+                if (fv < stack_limit || fv >= stack_base) break;
+            }
             RtlVirtualUnwind(0, base, ctx.Rip, f, &ctx, &data, &frame, NULL);
         } else {                                   /* leaf function: return address on top */
             ctx.Rip = *(uint64_t *)(uintptr_t)ctx.Rsp;

@@ -180,6 +180,20 @@ static void test_root(void)
     PCCERT_CONTEXT c = NULL;
     while ((c = CertEnumCertificatesInStore(s, c))) n++;
     t_check(n >= 10, "ROOT store has trusted roots", n);
+
+    /* Chromium puts "ROOT" from several locations in one collection: the same
+     * store twice must still enumerate each certificate once, and end */
+    HCERTSTORE col = CertOpenStore(CERT_STORE_PROV_COLLECTION, 0, 0, 0, NULL);
+    HCERTSTORE r2 = CertOpenStore(CERT_STORE_PROV_SYSTEM_W, 0, 0, CERT_SYSTEM_STORE_LOCAL_MACHINE, L"ROOT");
+    BOOL added = col && r2 && CertAddStoreToCollection(col, s, 0, 0) && CertAddStoreToCollection(col, r2, 0, 0);
+    t_check(added, "collection with ROOT twice", GetLastError());
+    DWORD m = 0;
+    c = NULL;
+    while (added && m <= 2 * n && (c = CertEnumCertificatesInStore(col, c))) m++;
+    if (c) CertFreeCertificateContext(c);
+    t_check(m == n, "collection enumerates a repeated store once", m);
+    if (r2) CertCloseStore(r2, 0);
+    if (col) CertCloseStore(col, 0);
     CertCloseStore(s, 0);
 }
 
