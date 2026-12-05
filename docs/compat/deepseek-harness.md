@@ -54,7 +54,7 @@ teste é com `--no-sandbox` para separar uma coisa da outra.
 
 ## Estado (2026-12-05)
 
-O exe principal abre e mostra a tela inicial ("Sign in" / "Add API Key"):
+Instalação para usuários: `sh tools/instalar-deepseek-harness.sh` (README). À mão, o exe principal abre assim:
 
 ```sh
 WB_PREFIX=~/.local/share/deepseek-harness/prefix build/winbridge \

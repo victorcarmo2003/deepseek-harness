@@ -1,4 +1,73 @@
-# WinBridge
+# DeepSeek Harness no Linux
+
+Este repositório roda o **DeepSeek Harness**, o app de desktop da DeepSeek que só existe para Windows, no Linux, sem Wine nem Proton. Ele é um fork do [WinBridge](https://github.com/victorcarmo2003/winbridge), uma camada de compatibilidade Windows própria, e só acrescenta o que o Harness precisava. Detalhes técnicos em [docs/compat/deepseek-harness.md](docs/compat/deepseek-harness.md).
+
+O que funciona: abrir o app, entrar com a conta DeepSeek (o login abre no seu navegador), a tela de sessões e redimensionar a janela. Ainda não testado: conversas longas, o terminal do agente e abrir documentos do Office.
+
+Nenhum arquivo da DeepSeek vem neste repositório: o instalador baixa o app do site oficial (ou usa o que você baixou) e o extrai na sua máquina.
+
+## Instalar
+
+Precisa de uma sessão **Wayland** (Hyprland, KDE Plasma, GNOME, Sway…) e de uns 3 GB livres.
+
+**1. Dependências**
+
+Arch, CachyOS, Manjaro, EndeavourOS:
+
+```sh
+sudo pacman -S --needed git base-devel mingw-w64-gcc meson ninja glslang wayland-protocols \
+  wayland libxkbcommon freetype2 fontconfig libglvnd vulkan-icd-loader openssl python 7zip xdg-utils
+```
+
+Debian 13, Ubuntu 24.04 ou mais novos:
+
+```sh
+sudo apt install git build-essential pkg-config gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 meson ninja-build \
+  glslang-tools libwayland-dev wayland-protocols libxkbcommon-dev libfreetype-dev libfontconfig-dev \
+  libegl-dev libvulkan-dev libssl-dev python3 7zip xdg-utils
+```
+
+(Opcional: `libpulse` / `libpulse0` para som.)
+
+**2. Baixar este repositório e instalar**
+
+```sh
+git clone --recursive https://github.com/victorcarmo2003/deepseek-harness.git
+cd deepseek-harness
+sh tools/instalar-deepseek-harness.sh
+```
+
+A primeira vez compila o WinBridge (alguns minutos). O instalador:
+
+- procura o instalador do Harness na sua pasta de Downloads (`deepseek-harness-…-win-x64.exe`, baixado de [deepseek.com/en/download](https://www.deepseek.com/en/download/)); se não achar, baixa a versão mais nova do site oficial. Também dá para passar o caminho: `sh tools/instalar-deepseek-harness.sh ~/Downloads/deepseek-harness-0.2.2-rc.5-win-x64.exe`;
+- cria **"DeepSeek Harness" no menu de aplicativos**, com o ícone do app, e o comando `deepseek-harness`;
+- deixa a janela identificada como `deepseek harness.exe`, então a barra de tarefas e o Hyprland mostram o ícone certo, e o gerenciador de tarefas agrupa os processos como "DeepSeek Harness".
+
+**3. Abrir**
+
+Pelo menu de aplicativos, ou no terminal:
+
+```sh
+deepseek-harness
+```
+
+Clique em **Sign in**: o login abre no navegador e, depois de entrar, o app segue sozinho. Ou use **Add API Key** com uma chave da API da DeepSeek.
+
+## Atualizar, reinstalar, remover
+
+- **Versão nova do app:** baixe o instalador novo do site, feche o app e rode `sh tools/instalar-deepseek-harness.sh` de novo (dentro da pasta do repositório). O login e as configurações ficam.
+- **Correções deste repositório:** `git pull --recurse-submodules` e rode o instalador de novo.
+- **Remover:** `sh tools/instalar-deepseek-harness.sh --remover` tira o atalho, o ícone e o comando. O app e os seus dados ficam em `~/.local/share/deepseek-harness`; apague essa pasta para remover tudo.
+
+## Se algo der errado
+
+- O log da última execução fica em `~/.cache/deepseek-harness.log`.
+- Para abrir com outras opções do Chromium: `WB_DSH_FLAGS="--no-sandbox --disable-gpu --enable-logging=stderr" deepseek-harness`. As duas primeiras são necessárias hoje.
+- Abra uma issue com o log e o que você fez.
+
+---
+
+# WinBridge (a base)
 
 Camada de compatibilidade Windows nativa para Linux, escrita em C e Assembly. Não usa Wine nem Proton e roda inteira em user space.
 
