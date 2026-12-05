@@ -25,7 +25,8 @@
 #define FilePipeInformation   23
 #define ERROR_INVALID_NAME    123
 
-/* "\\.\pipe\" prefix (any case)? returns the length of the prefix or 0 */
+/* "\\.\pipe\" or "\\?\pipe\" prefix (any case)? returns the length of the
+ * prefix or 0. libuv (Node, Electron) names its stdio pipes "\\?\pipe\uv\..." */
 static int pipe_prefix(LPCWSTR name)
 {
     static const char p[] = "\\\\.\\pipe\\";
@@ -33,7 +34,7 @@ static int pipe_prefix(LPCWSTR name)
     for (; p[i]; i++) {
         WCHAR c = name[i];
         if (c >= 'A' && c <= 'Z') c += 32;
-        if (c != (WCHAR)p[i]) return 0;
+        if (c != (WCHAR)p[i] && !(i == 2 && c == '?')) return 0;
     }
     return i;
 }

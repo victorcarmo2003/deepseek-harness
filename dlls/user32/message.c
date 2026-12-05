@@ -284,6 +284,22 @@ USER void PostQuitMessage(int code) { NtUserPostThreadMessage(0, WM_QUIT, (ULONG
 
 /* ---------------- retrieving ---------------- */
 
+USER BOOL IsZoomed(HWND hwnd);
+USER BOOL IsIconic(HWND hwnd);
+
+/* WB_WM_CONFIGURED: the compositor already gave the window its new size;
+ * tell the program the way SetWindowPos does */
+static void configured(HWND hwnd, int cx, int cy)
+{
+    RECT r;
+    if (!GetWindowRect(hwnd, &r)) return;
+    WINDOWPOS wp = { hwnd, NULL, r.left, r.top, cx, cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE };
+    send_w(hwnd, WM_WINDOWPOSCHANGING, 0, (LPARAM)&wp);
+    wp.cx = cx; wp.cy = cy;
+    wp.flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+    send_w(hwnd, WM_WINDOWPOSCHANGED, 0, (LPARAM)&wp);
+}
+
 /* 1 message, 0 nothing (peek), -1 error; sent messages are dispatched on the way */
 static int get_msg(MSG *msg, HWND hwnd, UINT min, UINT max, ULONG flags)
 {
@@ -295,6 +311,15 @@ static int get_msg(MSG *msg, HWND hwnd, UINT min, UINT max, ULONG flags)
         if (kind == WB_MSG_SENT) {
             LRESULT r = call_window(msg->hwnd, msg->message, msg->wParam, msg->lParam);
             NtUserReplyMessage((ULONG_PTR)r);
+            continue;
+        }
+        if (msg->message == WB_WM_CONFIGURED) {
+            if (!(flags & WB_GM_REMOVE)) {               /* peeked: take it out, then act on it */
+                MSG m2;
+                ULONG k2 = 0;
+                if (NtUserGetMessage(&m2, msg->hwnd, WB_WM_CONFIGURED, WB_WM_CONFIGURED, WB_GM_REMOVE, &k2) != 0) continue;
+            }
+            configured(msg->hwnd, (int)(short)LOWORD(msg->lParam), (int)(short)HIWORD(msg->lParam));
             continue;
         }
         if (flags & WB_GM_REMOVE) {
@@ -533,7 +558,12 @@ USER LRESULT DefWindowProcW(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         const WINDOWPOS *p = (const WINDOWPOS *)lp;
         if (!p) return 0;
         if (!(p->flags & SWP_NOMOVE)) send_w(hwnd, WM_MOVE, 0, MAKELPARAM(p->x, p->y));
-        if (!(p->flags & SWP_NOSIZE)) send_w(hwnd, WM_SIZE, SIZE_RESTORED, MAKELPARAM(p->cx, p->cy));
+        if (!(p->flags & SWP_NOSIZE)) {
+            RECT rc;                                 /* WM_SIZE carries the client size */
+            if (!GetClientRect(hwnd, &rc)) { rc.right = p->cx; rc.bottom = p->cy; }
+            send_w(hwnd, WM_SIZE, IsZoomed(hwnd) ? SIZE_MAXIMIZED : IsIconic(hwnd) ? SIZE_MINIMIZED : SIZE_RESTORED,
+                   MAKELPARAM(rc.right, rc.bottom));
+        }
         return 0;
     }
     case WM_ACTIVATE:

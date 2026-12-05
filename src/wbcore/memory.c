@@ -56,7 +56,9 @@ int wb_win_prot_to_posix(ULONG win, int *posix)
     case PAGE_EXECUTE_WRITECOPY: *posix = PROT_READ | PROT_WRITE | PROT_EXEC; break;
     default: return -1;
     }
-    if (win & ~(0xFFu | PAGE_GUARD | PAGE_NOCACHE | PAGE_WRITECOMBINE)) return -1;
+    /* PAGE_TARGETS_INVALID / PAGE_TARGETS_NO_UPDATE (same bit, 0x40000000):
+     * Control Flow Guard hints, meaningless without CFG; V8 in Node 24 sets it */
+    if (win & ~(0xFFu | PAGE_GUARD | PAGE_NOCACHE | PAGE_WRITECOMBINE | 0x40000000u)) return -1;
     if (win & PAGE_GUARD) *posix = PROT_NONE;   /* first touch faults; wb_vm_take_guard lifts it */
     return 0;
 }

@@ -646,6 +646,10 @@ EXPORT DWORD NotifyAddrChange(HANDLE *handle, void *ov)
 
 EXPORT DWORD NotifyRouteChange(HANDLE *handle, void *ov) { return NotifyAddrChange(handle, ov); }
 
+/* deepseek-harness fork: Chromium calls it when the network service ends.
+ * NotifyAddrChange never completes, so there is nothing to cancel. */
+EXPORT BOOL CancelIPChangeNotify(void *ov) { return ov != NULL; }
+
 /* ---- ICMP echo over a ping socket (ws2_32 maps raw ICMP to one) ---- */
 
 typedef UINT_PTR SOCKET;

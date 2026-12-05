@@ -71,6 +71,14 @@ typedef struct {
 #define WB_MSG_POSTED  0
 #define WB_MSG_SENT    1        /* call the window procedure, then NtUserReplyMessage */
 
+/* the compositor resized a top-level (xdg_toplevel configure): posted with
+ * wParam SIZE_RESTORED/SIZE_MAXIMIZED and lParam (cx, cy). user32 never hands
+ * it to the program: it sends WM_WINDOWPOSCHANGING and WM_WINDOWPOSCHANGED
+ * (DefWindowProc: WM_SIZE), as a resize does on Windows. Chromium sizes its
+ * compositor in WM_WINDOWPOSCHANGED, not in WM_SIZE. In the obsolete pen
+ * windows range (WM_PENWINFIRST..LAST), which nothing uses. */
+#define WB_WM_CONFIGURED 0x0388
+
 /* NtUserSendMessage flags / kinds */
 #define WB_SM_NOTIFY   0x1      /* SendNotifyMessage: do not wait */
 #define WB_SM_CONTINUE 0x2      /* keep waiting for the reply of the pending send */

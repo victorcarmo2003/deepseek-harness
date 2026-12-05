@@ -61,6 +61,8 @@
 #define STATUS_IO_TIMEOUT       ((NTSTATUS)0xC00000B5)
 #define STATUS_ILLEGAL_FUNCTION ((NTSTATUS)0xC00000AF)
 #define FilePipeInformation_    23
+#define FilePipeLocalInformation_ 24
+#define STATUS_INVALID_INFO_CLASS_P ((NTSTATUS)0xC0000003)
 
 enum { NP_SERVER = 1, NP_CLIENT, NP_ROOT };
 
@@ -483,6 +485,52 @@ NTSTATUS wb_pipe_set_info(wb_object *o, const void *info, ULONG len, ULONG cls)
     if (!o->u.file.npipe || o->u.file.npipe == NP_ROOT) return STATUS_INVALID_PARAMETER;
     if (mode == FILE_PIPE_MESSAGE_MODE && !o->u.file.msg_type) return STATUS_INVALID_PARAMETER;
     o->u.file.msg_read = mode == FILE_PIPE_MESSAGE_MODE;
+    return STATUS_SUCCESS;
+}
+
+/* NtQueryInformationFile on a pipe: FilePipeInformation (23) and
+ * FilePipeLocalInformation (24). libuv reads the local information of its
+ * stdio pipes: the write quota tells a shutdown whether the reader took
+ * everything, and a failure here ends a read with an unknown error. The
+ * quotas are nominal; what is queued comes from the socket (or Unix pipe). */
+NTSTATUS wb_pipe_query_info(wb_object *o, void *info, ULONG len, ULONG cls, ULONG *need)
+{
+    if (!o->u.file.is_pipe && !o->u.file.npipe) return STATUS_INVALID_PARAMETER;
+    if (o->u.file.npipe == NP_ROOT) return STATUS_INVALID_PARAMETER;
+    if (cls == FilePipeInformation_) {
+        *need = 8;
+        if (len < 8) return STATUS_INFO_LENGTH_MISMATCH;
+        ULONG v[2] = { o->u.file.msg_read ? FILE_PIPE_MESSAGE_MODE : 0, 0 };   /* ReadMode, CompletionMode (queue) */
+        memcpy(info, v, sizeof v);
+        return STATUS_SUCCESS;
+    }
+    if (cls != FilePipeLocalInformation_) return STATUS_INVALID_INFO_CLASS_P;
+    *need = 40;
+    if (len < 40) return STATUS_INFO_LENGTH_MISMATCH;
+    enum { QUOTA = 65536 };
+    int fd = o->u.file.fd, inq = 0, outq = 0;
+    int connected = NT_SUCCESS(check_connected(o)) && fd >= 0;
+    if (connected) {
+        if (ioctl(fd, FIONREAD, &inq) < 0) inq = 0;
+        if (ioctl(fd, TIOCOUTQ, &outq) < 0) outq = 0;    /* sockets only: bytes the peer has not read */
+    }
+    if (o->u.file.rem) inq += (int)(o->u.file.rem_len - o->u.file.rem_off);
+    ULONG state = FILE_PIPE_CONNECTED_STATE;
+    if (!connected) state = 2;                        /* FILE_PIPE_LISTENING_STATE */
+    else {
+        struct pollfd p = { fd, POLLRDHUP, 0 };
+        if (poll(&p, 1, 0) > 0 && (p.revents & (POLLRDHUP | POLLHUP))) state = 4;   /* FILE_PIPE_CLOSING_STATE */
+    }
+    ULONG v[10] = {
+        o->u.file.msg_type ? 1u : 0u,                 /* NamedPipeType */
+        2,                                            /* NamedPipeConfiguration: FILE_PIPE_FULL_DUPLEX */
+        255, 1,                                       /* MaximumInstances, CurrentInstances */
+        QUOTA, (ULONG)(inq < 0 ? 0 : inq),            /* InboundQuota, ReadDataAvailable */
+        QUOTA, (ULONG)(outq >= QUOTA ? 0 : outq > 0 ? QUOTA - outq : QUOTA),   /* OutboundQuota, WriteQuotaAvailable */
+        state,
+        o->u.file.npipe == NP_SERVER ? 1u : 0u,       /* NamedPipeEnd */
+    };
+    memcpy(info, v, sizeof v);
     return STATUS_SUCCESS;
 }
 

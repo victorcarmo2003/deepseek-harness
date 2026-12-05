@@ -141,6 +141,7 @@ SystemFunction036
     EventWrite
     EventWriteTransfer
     EventSetInformation
+    SetEntriesInAclA
     SetEntriesInAclW
     GetSecurityDescriptorControl
     GetSecurityDescriptorSacl

@@ -225,6 +225,7 @@ NTSTATUS wb_pipe_io_async(wb_object *o, wb_object *event, PVOID apc_ctx, IO_STAT
 NTSTATUS wb_pipe_cancel(wb_object *o, PIO_STATUS_BLOCK which);    /* which NULL: all of the file */
 int      wb_pipe_pending(wb_object *o);
 NTSTATUS wb_pipe_set_info(wb_object *o, const void *info, ULONG len, ULONG cls);
+NTSTATUS wb_pipe_query_info(wb_object *o, void *info, ULONG len, ULONG cls, ULONG *need);
 
 /* ---------------- processes (process.c) ---------------- */
 
@@ -236,6 +237,8 @@ typedef struct {
     size_t  env_bytes;
     void   *handles;          /* inherited handle records (inherit.c), installed by wb_child_install_handles */
     size_t  handles_bytes;
+    void   *runtime;          /* STARTUPINFO lpReserved2 bytes (C runtime fd table), for GetStartupInfo */
+    size_t  runtime_bytes;
 } wb_startup_info;
 
 extern wb_startup_info *wb_startup;        /* NULL: started from the Linux shell */

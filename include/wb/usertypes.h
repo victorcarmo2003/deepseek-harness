@@ -271,6 +271,8 @@ _Static_assert(sizeof(TEXTMETRICW) == 60, "TEXTMETRICW");
 #define PM_NOYIELD 0x0002
 
 #define SIZE_RESTORED 0
+#define SIZE_MINIMIZED 1
+#define SIZE_MAXIMIZED 2
 #define HTCLIENT 1
 #define MA_ACTIVATE 1
 #define WA_INACTIVE 0

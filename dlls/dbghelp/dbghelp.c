@@ -257,3 +257,49 @@ EXPORT BOOL StackWalk64(DWORD machine, HANDLE process, HANDLE thread, STACKFRAME
     frame->Virtual = TRUE;
     return TRUE;
 }
+
+/* ---- deepseek-harness fork: what Node's crash reporting imports ---- */
+
+#define ERROR_NOT_SUPPORTED_ 50
+#define ERROR_INSUFFICIENT_BUFFER_ 122
+
+/* no dump writer: callers treat FALSE as "no dump", as when dbghelp refuses */
+EXPORT BOOL MiniDumpWriteDump(HANDLE process, DWORD pid, HANDLE file, int type,
+                              void *exc, void *user, void *callback)
+{
+    (void)process; (void)pid; (void)file; (void)type; (void)exc; (void)user; (void)callback;
+    SetLastError(ERROR_NOT_SUPPORTED_);
+    return FALSE;
+}
+
+static WCHAR search_path[1024];
+
+EXPORT BOOL SymGetSearchPathW(HANDLE process, LPWSTR out, DWORD len)
+{
+    (void)process;
+    DWORD n = 0;
+    while (search_path[n]) n++;
+    if (!out || len <= n) { SetLastError(ERROR_INSUFFICIENT_BUFFER_); return FALSE; }
+    for (DWORD i = 0; i <= n; i++) out[i] = search_path[i];
+    return TRUE;
+}
+
+EXPORT BOOL SymSetSearchPathW(HANDLE process, LPCWSTR path)
+{
+    (void)process;
+    DWORD i = 0;
+    if (path) for (; path[i] && i < 1023; i++) search_path[i] = path[i];
+    search_path[i] = 0;
+    return TRUE;
+}
+
+/* no demangler: the decorated name comes back as is */
+EXPORT DWORD UnDecorateSymbolName(LPCSTR name, LPSTR out, DWORD len, DWORD flags)
+{
+    (void)flags;
+    if (!name || !out || !len) return 0;
+    DWORD i = 0;
+    for (; name[i] && i + 1 < len; i++) out[i] = name[i];
+    out[i] = 0;
+    return i;
+}

@@ -222,8 +222,20 @@ static DWORD execute(LPCWSTR verb, LPCWSTR file, LPCWSTR params, LPCWSTR dir, in
 {
     if (proc) *proc = NULL;
     if (!file || !*file) return ERROR_FILE_NOT_FOUND;
-    WCHAR *tmpl = NULL, *cmd = NULL;
+    WCHAR *tmpl = NULL, *cmd = NULL, *unq = NULL;
     DWORD err;
+
+    /* a quoted file or URL loses its quotes, as on Windows: Chromium's
+     * shell.openExternal passes "\"https://...\"" */
+    SIZE_T flen = wcslen(file);
+    if (flen >= 2 && file[0] == '"' && file[flen - 1] == '"') {
+        if (!(unq = walloc(flen - 1))) return ERROR_NOT_ENOUGH_MEMORY;
+        memcpy(unq, file + 1, (flen - 2) * sizeof(WCHAR));
+        unq[flen - 2] = 0;
+        err = execute(verb, unq, params, dir, show, proc);
+        wfree(unq);
+        return err;
+    }
 
     int sl = scheme_len(file);
     if (sl) {                                            /* a URL */

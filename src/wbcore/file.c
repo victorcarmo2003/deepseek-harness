@@ -454,6 +454,10 @@ NTSTATUS wb_NtQueryInformationFile(HANDLE FileHandle, PIO_STATUS_BLOCK IoStatusB
     st = STATUS_SUCCESS;
 
     switch (FileInformationClass) {
+    case 23:                                        /* FilePipeInformation */
+    case 24:                                        /* FilePipeLocalInformation */
+        st = wb_pipe_query_info(o, FileInformation, Length, FileInformationClass, &need);
+        break;
     case FileBasicInformation:
         need = sizeof(FILE_BASIC_INFORMATION);
         if (Length < need) { st = STATUS_INFO_LENGTH_MISMATCH; break; }

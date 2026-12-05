@@ -65,10 +65,10 @@ int wb_child_init(void)
     if (resume_fd >= 0) fcntl(resume_fd, F_SETFD, FD_CLOEXEC);
     if (sfd < 0) return 0;
 
-    uint32_t hdr[5];                                  /* magic, cmdline chars, cwd chars, env bytes, handle bytes */
+    uint32_t hdr[6];                                  /* magic, cmdline chars, cwd chars, env bytes, handle bytes, runtime bytes */
     if (pread(sfd, hdr, sizeof hdr, 0) != sizeof hdr || hdr[0] != STARTUP_MAGIC) { close(sfd); return -1; }
     static wb_startup_info info;
-    size_t cl = hdr[1], cw = hdr[2], eb = hdr[3], hb = hdr[4];
+    size_t cl = hdr[1], cw = hdr[2], eb = hdr[3], hb = hdr[4], rb = hdr[5];
     info.cmdline = calloc(cl + 1, sizeof(WCHAR));
     info.cwd = calloc(cw + 1, sizeof(WCHAR));
     info.env = eb ? malloc(eb) : NULL;
@@ -81,6 +81,10 @@ int wb_child_init(void)
     if (eb && pread(sfd, info.env, eb, off) != (ssize_t)eb) { close(sfd); return -1; }
     off += (off_t)eb;
     if (hb && pread(sfd, info.handles, hb, off) != (ssize_t)hb) { close(sfd); return -1; }
+    off += (off_t)hb;
+    info.runtime = rb ? malloc(rb) : NULL;
+    if (rb && (!info.runtime || pread(sfd, info.runtime, rb, off) != (ssize_t)rb)) { close(sfd); return -1; }
+    info.runtime_bytes = info.runtime ? rb : 0;
     info.env_bytes = eb;
     info.handles_bytes = hb;
     close(sfd);
@@ -213,12 +217,14 @@ NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE T
     /* startup block */
     int mfd = memfd_create("wbstartup", MFD_CLOEXEC);
     if (mfd < 0) { wb_inherit_free(&inh); return wb_errno_to_status(errno); }
-    uint32_t hdr[5] = { STARTUP_MAGIC, pp->CommandLine.Length / 2u, pp->CurrentDirectory.Length / 2u,
-                        pp->Environment ? (uint32_t)pp->EnvironmentSize : 0, (uint32_t)inh.blob_len };
+    uint32_t rt = pp->RuntimeData && pp->RuntimeDataSize <= 0xFFFF ? (uint32_t)pp->RuntimeDataSize : 0;
+    uint32_t hdr[6] = { STARTUP_MAGIC, pp->CommandLine.Length / 2u, pp->CurrentDirectory.Length / 2u,
+                        pp->Environment ? (uint32_t)pp->EnvironmentSize : 0, (uint32_t)inh.blob_len, rt };
     if (write_all(mfd, hdr, sizeof hdr) || write_all(mfd, pp->CommandLine.Buffer, pp->CommandLine.Length) ||
         write_all(mfd, pp->CurrentDirectory.Buffer, pp->CurrentDirectory.Length) ||
         (hdr[3] && write_all(mfd, pp->Environment, hdr[3])) ||
-        (inh.blob_len && write_all(mfd, inh.blob, inh.blob_len))) {
+        (inh.blob_len && write_all(mfd, inh.blob, inh.blob_len)) ||
+        (rt && write_all(mfd, pp->RuntimeData, rt))) {
         close(mfd);
         wb_inherit_free(&inh);
         return STATUS_NO_MEMORY;

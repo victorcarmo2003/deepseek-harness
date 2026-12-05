@@ -60,13 +60,15 @@ NTSTATUS k32_open(LPCWSTR dos, ACCESS_MASK access, ULONG options, HANDLE *out)
 K32 HANDLE CreateFileW(LPCWSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
                        DWORD creation, DWORD flags, HANDLE templ)
 {
-    (void)share; (void)sa; (void)templ;
+    (void)share; (void)templ;
     static const ULONG disp[6] = { 0, FILE_CREATE, FILE_OVERWRITE_IF, FILE_OPEN, FILE_OPEN_IF, FILE_OVERWRITE };
     if (creation < CREATE_NEW || creation > TRUNCATE_EXISTING) { SetLastError(ERROR_INVALID_PARAMETER); return INVALID_HANDLE_VALUE; }
 
     UNICODE_STRING nt;
     if (!k32_nt_path(name, &nt)) return INVALID_HANDLE_VALUE;
-    OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, &nt, OBJ_CASE_INSENSITIVE, NULL, NULL };
+    /* bInheritHandle: libuv passes a child's IPC pipe this way */
+    OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, &nt, OBJ_CASE_INSENSITIVE | ((sa && sa->bInheritHandle) ? OBJ_INHERIT : 0),
+                             NULL, NULL };
     IO_STATUS_BLOCK iosb = { { 0 }, 0 };
     ULONG options = (flags & FILE_FLAG_OVERLAPPED) ? 0 : FILE_SYNCHRONOUS_IO_NONALERT;
     if (!(flags & FILE_FLAG_BACKUP_SEMANTICS)) options |= FILE_NON_DIRECTORY_FILE;

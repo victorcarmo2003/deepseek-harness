@@ -304,6 +304,8 @@ SIMPLE_DLLS += combase rpcrt4
 SIMPLE_DLLS += mmdevapi msacm32 msdmo mfplat evr
 SIMPLE_DLLS += powrprof shlwapi dbghelp gdiplus comctl32 winhttp
 SIMPLE_DLLS += oleacc uiautomationcore psapi
+# deepseek-harness fork: a ucrtbase for apps that do not bring theirs (msvcrt + UCRT-only entry points)
+SIMPLE_DLLS += ucrtbase
 # Direct3D: DXVK when its source is there (phase 8b), else the placeholders that fail
 DXVK_SRC   ?= third_party/dxvk
 ifeq ($(wildcard $(DXVK_SRC)/meson.build),)
@@ -324,6 +326,7 @@ powrprof_LIBS := $(LIB)/libadvapi32.a $(BASE_LIBS)
 gdiplus_LIBS  := $(LIB)/libgdi32.a $(BASE_LIBS)
 comctl32_LIBS := $(LIB)/libuser32.a $(BASE_LIBS)
 winhttp_LIBS  := $(LIB)/libws2_32.a $(LIB)/libsecur32.a $(BASE_LIBS)
+ucrtbase_LIBS := $(LIB)/libmsvcrt.a $(LIB)/libadvapi32.a $(BASE_LIBS)
 
 define simple_dll
 $(1)_OBJS := $$(patsubst dlls/$(1)/%.c,$$(BUILD)/pe/$(1)/%.o,$$(wildcard dlls/$(1)/*.c))
@@ -409,6 +412,19 @@ $(VULKAN1): $(VULKAN1_OBJS) $(GEN)/vulkan-1_all.def $(BASE_LIBS)
 $(LIB)/libvulkan-1.a: $(VULKAN1)
 -include $(BUILD)/pe/vulkan-1/vulkan.d
 all: $(VULKAN1)
+
+# deepseek-harness fork: the same Vulkan as winevulkan.dll. DXVK tries
+# winevulkan.dll before vulkan-1.dll, so it always gets WinBridge's Vulkan.
+# Apps that bring a Khronos vulkan-1.dll (Electron/Chromium) otherwise hand
+# DXVK their loader, which enumerates adapters through DXGI = DXVK again:
+# DXVK re-enters itself and deadlocks on its own lock.
+WINEVULKAN := $(WINLIB)/winevulkan.dll
+$(GEN)/winevulkan_all.def: $(GEN)/vulkan-1_all.def
+	sed 's/^LIBRARY vulkan-1.dll/LIBRARY winevulkan.dll/' $< > $@
+$(WINEVULKAN): $(VULKAN1_OBJS) $(GEN)/winevulkan_all.def $(BASE_LIBS)
+	@mkdir -p $(dir $@)
+	$(MINGW) $(PE_DLL_LDFLAGS) -o $@ $(VULKAN1_OBJS) $(GEN)/winevulkan_all.def $(BASE_LIBS)
+all: $(WINEVULKAN)
 
 # the Khronos headers for the PE tests (mingw has none): the host's, unchanged
 VK_HEADERS := /usr/include/vulkan

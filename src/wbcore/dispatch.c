@@ -4,6 +4,7 @@
 #include "wbcore.h"
 #include "ntsvc_table.h"   /* generated, included exactly once */
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +17,24 @@ __thread const uint64_t *wb_gate_regs;
 static atomic_ulong stub_calls[WB_NTSVC_COUNT];
 
 uint64_t wb_dispatch(uint32_t num, const uint64_t *regs, const uint64_t *stack);
+
+/* WB_TRACE_FILE=<path>: each process writes its trace to <path>.<pid>
+ * instead of stderr, which a child's parent may be reading as a pipe */
+static int trace_fd(void)
+{
+    static int fd = -2;
+    if (fd == -2) {
+        const char *p = getenv("WB_TRACE_FILE");
+        char name[4096];
+        int f = -1;
+        if (p && snprintf(name, sizeof name, "%s.%d", p, (int)getpid()) < (int)sizeof name)
+            f = open(name, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+        fd = f >= 0 ? fcntl(f, F_DUPFD_CLOEXEC, 200) : 2;
+        if (f >= 0 && fd != f) close(f);
+        if (fd < 0) fd = 2;
+    }
+    return fd;
+}
 
 uint64_t wb_dispatch(uint32_t num, const uint64_t *regs, const uint64_t *stack)
 {
@@ -95,7 +114,7 @@ uint64_t wb_dispatch(uint32_t num, const uint64_t *regs, const uint64_t *stack)
             }
         }
         line[n++] = '\n';
-        if (write(2, line, (size_t)n) < 0) {}
+        if (write(trace_fd(), line, (size_t)n) < 0) {}
     }
     return (uint32_t)st;
 }

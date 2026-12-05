@@ -1,0 +1,2180 @@
+# DeepSeek Harness 0.2.2-rc.5 (Electron 44.7.0): imports WinBridge does not export yet, per binary (tools/missing_imports.py -l -d)
+
+## DeepSeek Harness.exe
+advapi32.dll            1 (1 delay-load only)
+    AddConditionalAce  [delay]
+bthprops.cpl           11 (11 delay-load only)  (no such DLL yet)
+    BluetoothEnableDiscovery  [delay]
+    BluetoothEnableIncomingConnections  [delay]
+    BluetoothFindDeviceClose  [delay]
+    BluetoothFindFirstDevice  [delay]
+    BluetoothFindFirstRadio  [delay]
+    BluetoothFindNextDevice  [delay]
+    BluetoothFindRadioClose  [delay]
+    BluetoothGetRadioInfo  [delay]
+    BluetoothIsConnectable  [delay]
+    BluetoothSdpGetAttributeValue  [delay]
+    BluetoothSdpGetContainerElementData  [delay]
+cfgmgr32.dll            2 (2 delay-load only)
+    CM_Get_DevNode_PropertyW  [delay]
+    CM_Get_Parent  [delay]
+comctl32.dll            1 (1 delay-load only)
+    #345  [delay]
+comdlg32.dll            1 (1 delay-load only)  (no such DLL yet)
+    PrintDlgExW  [delay]
+cryptui.dll             1 (1 delay-load only)  (no such DLL yet)
+    CryptUIDlgViewCertificateW  [delay]
+d3d12.dll               1 (1 delay-load only)  (no such DLL yet)
+    #101  [delay]
+dbghelp.dll             4 (4 delay-load only)
+    MiniDumpWriteDump  [delay]
+    SymGetSearchPathW  [delay]
+    SymSetSearchPathW  [delay]
+    UnDecorateSymbolName  [delay]
+dcomp.dll               2 (2 delay-load only)  (no such DLL yet)
+    DCompositionCreateDevice  [delay]
+    DCompositionCreateSurfaceHandle  [delay]
+dhcpcsvc.dll            2 (2 delay-load only)  (no such DLL yet)
+    DhcpCApiInitialize  [delay]
+    DhcpRequestParams  [delay]
+hid.dll                11 (11 delay-load only)  (no such DLL yet)
+    HidD_FreePreparsedData  [delay]
+    HidD_GetAttributes  [delay]
+    HidD_GetPreparsedData  [delay]
+    HidD_GetProductString  [delay]
+    HidD_GetSerialNumberString  [delay]
+    HidP_GetButtonCaps  [delay]
+    HidP_GetCaps  [delay]
+    HidP_GetScaledUsageValue  [delay]
+    HidP_GetUsageValue  [delay]
+    HidP_GetUsagesEx  [delay]
+    HidP_GetValueCaps  [delay]
+iphlpapi.dll            4 (4 delay-load only)
+    CancelIPChangeNotify  [delay]
+    GetInterfaceInfo  [delay]
+    IpReleaseAddress  [delay]
+    IpRenewAddress  [delay]
+mf.dll                  2 (2 delay-load only)  (no such DLL yet)
+    MFCreateDeviceSource  [delay]
+    MFEnumDeviceSources  [delay]
+mfplat.dll             13 (13 delay-load only)
+    MFCreateAsyncResult  [delay]
+    MFCreateEventQueue  [delay]
+    MFCreateMediaBufferWrapper  [delay]
+    MFCreateMediaEvent  [delay]
+    MFCreatePresentationDescriptor  [delay]
+    MFCreateStreamDescriptor  [delay]
+    MFCreateWaveFormatExFromMFMediaType  [delay]
+    MFFrameRateToAverageTimePerFrame  [delay]
+    MFGetSystemTime  [delay]
+    MFInitMediaTypeFromWaveFormatEx  [delay]
+    MFLockDXGIDeviceManager  [delay]
+    MFSerializeAttributesToStream  [delay]
+    MFUnlockDXGIDeviceManager  [delay]
+mfreadwrite.dll         1 (1 delay-load only)  (no such DLL yet)
+    MFCreateSourceReaderFromMediaSource  [delay]
+mmdevapi.dll            1 (1 delay-load only)
+    #17  [delay]
+ncrypt.dll             11 (11 delay-load only)  (no such DLL yet)
+    NCryptCreatePersistedKey  [delay]
+    NCryptExportKey  [delay]
+    NCryptFinalizeKey  [delay]
+    NCryptFreeObject  [delay]
+    NCryptGetProperty  [delay]
+    NCryptImportKey  [delay]
+    NCryptIsAlgSupported  [delay]
+    NCryptOpenKey  [delay]
+    NCryptOpenStorageProvider  [delay]
+    NCryptSetProperty  [delay]
+    NCryptSignHash  [delay]
+ntdll.dll               7
+    NtDeleteKey
+    NtQueryInformationProcess
+    NtQueryInformationThread
+    NtQueryObject
+    NtQuerySystemInformation
+    NtWriteFile
+    RtlGetLastNtStatus
+ole32.dll              13 (13 delay-load only)
+    CoRegisterClassObject  [delay]
+    CoRegisterInitializeSpy  [delay]
+    CoResumeClassObjects  [delay]
+    CoRevokeClassObject  [delay]
+    CoRevokeInitializeSpy  [delay]
+    CreateILockBytesOnHGlobal  [delay]
+    CreateStreamOnHGlobal  [delay]
+    GetHGlobalFromILockBytes  [delay]
+    GetHGlobalFromStream  [delay]
+    OleDuplicateData  [delay]
+    PropVariantCopy  [delay]
+    RoGetAgileReference  [delay]
+    StgCreateDocfileOnILockBytes  [delay]
+pdh.dll                 5 (5 delay-load only)  (no such DLL yet)
+    PdhAddEnglishCounterW  [delay]
+    PdhCloseQuery  [delay]
+    PdhCollectQueryData  [delay]
+    PdhGetFormattedCounterValue  [delay]
+    PdhOpenQueryW  [delay]
+powrprof.dll            1 (1 delay-load only)
+    PowerDeterminePlatformRoleEx  [delay]
+propsys.dll             3 (3 delay-load only)  (no such DLL yet)
+    InitPropVariantFromCLSID  [delay]
+    PSCreateMemoryPropertyStore  [delay]
+    VariantCompare  [delay]
+setupapi.dll            4 (4 delay-load only)
+    SetupDiCreateDeviceInfoList  [delay]
+    SetupDiGetDevicePropertyW  [delay]
+    SetupDiOpenDeviceInfoW  [delay]
+    SetupDiOpenDeviceInterfaceW  [delay]
+shell32.dll             6 (6 delay-load only)
+    #155  [delay]
+    #190  [delay]
+    SHGetDesktopFolder  [delay]
+    SHGetPropertyStoreForWindow  [delay]
+    SHOpenFolderAndSelectItems  [delay]
+    SHParseDisplayName  [delay]
+shlwapi.dll             2 (2 delay-load only)
+    #12  [delay]
+    #219  [delay]
+tbs.dll                 1 (1 delay-load only)  (no such DLL yet)
+    Tbsip_Submit_Command  [delay]
+urlmon.dll              1 (1 delay-load only)  (no such DLL yet)
+    CoInternetCreateSecurityManager  [delay]
+userenv.dll             3 (3 delay-load only)
+    CreateEnvironmentBlock  [delay]
+    DeriveAppContainerSidFromAppContainerName  [delay]
+    DestroyEnvironmentBlock  [delay]
+wevtapi.dll             5 (5 delay-load only)  (no such DLL yet)
+    EvtClose  [delay]
+    EvtCreateRenderContext  [delay]
+    EvtNext  [delay]
+    EvtQuery  [delay]
+    EvtRender  [delay]
+winspool.drv            8 (8 delay-load only)  (no such DLL yet)
+    #203  [delay]
+    ClosePrinter  [delay]
+    DeviceCapabilitiesW  [delay]
+    DocumentPropertiesW  [delay]
+    EnumPrintersW  [delay]
+    GetPrinterDriverW  [delay]
+    GetPrinterW  [delay]
+    OpenPrinterW  [delay]
+wintrust.dll            6 (6 delay-load only)  (no such DLL yet)
+    CryptCATAdminAcquireContext  [delay]
+    CryptCATAdminCalcHashFromFileHandle  [delay]
+    CryptCATAdminEnumCatalogFromHash  [delay]
+    CryptCATAdminReleaseCatalogContext  [delay]
+    CryptCATAdminReleaseContext  [delay]
+    CryptCATCatalogInfoFromContext  [delay]
+winusb.dll              9 (9 delay-load only)  (no such DLL yet)
+    WinUsb_ControlTransfer  [delay]
+    WinUsb_Free  [delay]
+    WinUsb_GetAssociatedInterface  [delay]
+    WinUsb_GetOverlappedResult  [delay]
+    WinUsb_Initialize  [delay]
+    WinUsb_ReadPipe  [delay]
+    WinUsb_ResetPipe  [delay]
+    WinUsb_SetCurrentAlternateSetting  [delay]
+    WinUsb_WritePipe  [delay]
+143 missing in 32 DLLs; 2 PE files scanned
+
+## resources/runtime/primary-runtime/dependencies/node/bin/node.exe
+advapi32.dll            1
+    SetEntriesInAclA
+dbghelp.dll             4
+    MiniDumpWriteDump
+    SymGetSearchPathW
+    SymSetSearchPathW
+    UnDecorateSymbolName
+5 missing in 2 DLLs; 1 PE files scanned
+
+## resources/runtime/primary-runtime/dependencies/python/python.exe
+advapi32.dll            2
+    RegLoadKeyW
+    RegSaveKeyW
+kernel32.dll           11
+    FindFirstVolumeW
+    FindNextVolumeW
+    FindVolumeClose
+    GenerateConsoleCtrlEvent
+    GetLogicalDriveStringsW
+    GetSystemTimeAdjustment
+    PathCchCombineEx
+    PathCchSkipRoot
+    PssCaptureSnapshot
+    PssFreeSnapshot
+    PssQuerySnapshot
+ucrtbase.dll          188  (no such DLL yet)
+    __acrt_iob_func
+    __daylight
+    __doserrno
+    __fpe_flt_rounds
+    __p___argc
+    __p___wargv
+    __p__commode
+    __p__wenviron
+    __setusermatherr
+    __stdio_common_vfprintf
+    __stdio_common_vsprintf
+    __stdio_common_vsprintf_s
+    __stdio_common_vswprintf
+    __sys_errlist
+    __sys_nerr
+    __timezone
+    _beginthreadex
+    _c_exit
+    _cexit
+    _chsize_s
+    _close
+    _commit
+    _configthreadlocale
+    _configure_narrow_argv
+    _configure_wide_argv
+    _crt_atexit
+    _cwait
+    _dclass
+    _dup
+    _dup2
+    _endthreadex
+    _errno
+    _execute_onexit_table
+    _exit
+    _fdopen
+    _fileno
+    _get_initial_wide_environment
+    _get_osfhandle
+    _getch
+    _getche
+    _getpid
+    _getwch
+    _getwche
+    _gmtime64_s
+    _heapmin
+    _initialize_narrow_environment
+    _initialize_onexit_table
+    _initialize_wide_environment
+    _initterm
+    _initterm_e
+    _isatty
+    _kbhit
+    _localtime64_s
+    _locking
+    _lseek
+    _lseeki64
+    _mktime64
+    _open
+    _open_osfhandle
+    _putch
+    _putwch
+    _read
+    _register_onexit_function
+    _register_thread_local_exe_atexit_callback
+    _seh_filter_dll
+    _seh_filter_exe
+    _set_abort_behavior
+    _set_app_type
+    _set_fmode
+    _set_new_mode
+    _set_thread_local_invalid_parameter_handler
+    _setmode
+    _stricmp
+    _time64
+    _tzset
+    _umask
+    _ungetch
+    _ungetwch
+    _wcsicmp
+    _wexecv
+    _wexecve
+    _wfopen
+    _wgetcwd
+    _wgetenv
+    _wopen
+    _wputenv
+    _wputenv_s
+    _write
+    _wspawnv
+    _wspawnve
+    _wstat64i32
+    _wsystem
+    abort
+    acos
+    acosh
+    asin
+    asinh
+    atan
+    atan2
+    atanh
+    atol
+    calloc
+    cbrt
+    ceil
+    clearerr
+    clock
+    copysign
+    cos
+    cosh
+    erf
+    erfc
+    exit
+    exp
+    exp2
+    expm1
+    fabs
+    fclose
+    feof
+    ferror
+    fflush
+    fgets
+    floor
+    fma
+    fmod
+    fputc
+    fputs
+    fread
+    free
+    frexp
+    ftell
+    fwrite
+    getc
+    getenv
+    hypot
+    isalnum
+    isdigit
+    isxdigit
+    ldexp
+    localeconv
+    log
+    log10
+    log1p
+    log2
+    malloc
+    mbstowcs
+    modf
+    nextafter
+    pow
+    putchar
+    puts
+    raise
+    realloc
+    rewind
+    round
+    setlocale
+    setvbuf
+    signal
+    sin
+    sinh
+    sqrt
+    strcmp
+    strcpy_s
+    strcspn
+    strerror
+    strftime
+    strlen
+    strncmp
+    strncpy
+    strpbrk
+    strtol
+    strtoul
+    tan
+    tanh
+    terminate
+    tolower
+    toupper
+    ungetc
+    wcscat_s
+    wcscmp
+    wcscoll
+    wcscpy_s
+    wcsncmp
+    wcsncpy_s
+    wcsnlen
+    wcstok_s
+    wcstol
+    wcstombs
+    wcsxfrm
+201 missing in 3 DLLs; 3 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/node-pty/prebuilds/win32-x64/conpty.node
+node.exe               40 (40 delay-load only)  (no such DLL yet)
+    napi_add_finalizer  [delay]
+    napi_call_function  [delay]
+    napi_call_threadsafe_function  [delay]
+    napi_close_escapable_handle_scope  [delay]
+    napi_close_handle_scope  [delay]
+    napi_create_double  [delay]
+    napi_create_error  [delay]
+    napi_create_function  [delay]
+    napi_create_object  [delay]
+    napi_create_reference  [delay]
+    napi_create_string_utf8  [delay]
+    napi_create_threadsafe_function  [delay]
+    napi_create_type_error  [delay]
+    napi_define_properties  [delay]
+    napi_delete_reference  [delay]
+    napi_escape_handle  [delay]
+    napi_fatal_error  [delay]
+    napi_get_and_clear_last_exception  [delay]
+    napi_get_array_length  [delay]
+    napi_get_cb_info  [delay]
+    napi_get_element  [delay]
+    napi_get_last_error_info  [delay]
+    napi_get_named_property  [delay]
+    napi_get_property  [delay]
+    napi_get_reference_value  [delay]
+    napi_get_undefined  [delay]
+    napi_get_value_bool  [delay]
+    napi_get_value_int32  [delay]
+    napi_get_value_string_utf16  [delay]
+    napi_get_value_string_utf8  [delay]
+    napi_get_value_uint32  [delay]
+    napi_has_property  [delay]
+    napi_is_array  [delay]
+    napi_is_exception_pending  [delay]
+    napi_open_escapable_handle_scope  [delay]
+    napi_open_handle_scope  [delay]
+    napi_release_threadsafe_function  [delay]
+    napi_set_named_property  [delay]
+    napi_throw  [delay]
+    napi_typeof  [delay]
+40 missing in 1 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/node-pty/prebuilds/win32-x64/conpty/conpty.dll
+kernel32.dll            1
+    CreateProcessAsUserW
+ucrtbase.dll           25  (no such DLL yet)
+    ___lc_codepage_func
+    __stdio_common_vswprintf
+    _callnewh
+    _cexit
+    _configure_narrow_argv
+    _crt_atexit
+    _errno
+    _execute_onexit_table
+    _initialize_narrow_environment
+    _initialize_onexit_table
+    _initterm
+    _initterm_e
+    _invalid_parameter_noinfo
+    _invoke_watson
+    _register_onexit_function
+    _seh_filter_dll
+    abort
+    calloc
+    free
+    malloc
+    strcmp
+    strcpy_s
+    strlen
+    terminate
+    wcsncmp
+26 missing in 2 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/node-pty/prebuilds/win32-x64/conpty/OpenConsole.exe
+combase.dll             5
+    CoAddRefServerProcess
+    CoRegisterClassObject
+    CoReleaseServerProcess
+    CoResumeClassObjects
+    CoRevokeClassObject
+d2d1.dll                1  (no such DLL yet)
+    #1
+d3dcompiler_47.dll      2  (no such DLL yet)
+    D3DCompileFromFile
+    D3DReflect
+gdi32.dll               2
+    GetGlyphIndicesW
+    TranslateCharsetInfo
+icu.dll                11 (11 delay-load only)  (no such DLL yet)
+    uregex_close  [delay]
+    uregex_end64  [delay]
+    uregex_find  [delay]
+    uregex_findNext  [delay]
+    uregex_open  [delay]
+    uregex_setStackLimit  [delay]
+    uregex_setTimeLimit  [delay]
+    uregex_setUText  [delay]
+    uregex_start64  [delay]
+    utext_close  [delay]
+    utext_setup  [delay]
+imm32.dll               1
+    ImmDisableIME
+kernel32.dll            4
+    CreateActCtxW
+    LoadStringW
+    OpenProcessToken
+    PathCchRemoveExtension
+ntdll.dll               2
+    NtQueryInformationFile
+    NtQueryVolumeInformationFile
+propsys.dll             3  (no such DLL yet)
+    PropVariantToBoolean
+    PropVariantToInt16
+    PropVariantToUInt32
+shell32.dll             2
+    #102
+    DragFinish
+ucrtbase.dll           54  (no such DLL yet)
+    ___lc_codepage_func
+    __p__commode
+    __setusermatherr
+    __stdio_common_vsprintf_s
+    __stdio_common_vswprintf
+    __stdio_common_vswprintf_s
+    _aligned_free
+    _aligned_malloc
+    _c_exit
+    _callnewh
+    _cexit
+    _configthreadlocale
+    _configure_wide_argv
+    _crt_atexit
+    _errno
+    _exit
+    _get_wide_winmain_command_line
+    _initialize_onexit_table
+    _initialize_wide_environment
+    _initterm
+    _initterm_e
+    _invalid_parameter_noinfo
+    _invoke_watson
+    _register_onexit_function
+    _register_thread_local_exe_atexit_callback
+    _seh_filter_exe
+    _set_app_type
+    _set_fmode
+    _set_new_mode
+    abort
+    calloc
+    ceil
+    ceilf
+    exit
+    floorf
+    free
+    log10
+    lrintf
+    lround
+    lroundf
+    malloc
+    pow
+    powf
+    roundf
+    strcmp
+    strcpy_s
+    strlen
+    terminate
+    towlower
+    wcscpy_s
+    wcsncmp
+    wcsnlen
+    wcstol
+    wcstoul
+user32.dll             18
+    CheckDlgButton
+    CheckRadioButton
+    DialogBoxParamW
+    EnableScrollBar
+    EndDialog
+    GetDlgItemTextW
+    GetWindowInfo
+    IsDlgButtonChecked
+    IsWinEventHookInstalled
+    LoadKeyboardLayoutW
+    LoadMenuW
+    PrivateExtractIconsW
+    ScrollDC
+    ScrollWindowEx
+    SendDlgItemMessageW
+    SetDlgItemTextW
+    SetScrollInfo
+    VkKeyScanW
+usp10.dll               4  (no such DLL yet)
+    ScriptIsComplex
+    ScriptStringAnalyse
+    ScriptStringFree
+    ScriptStringOut
+109 missing in 13 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/@img/sharp-win32-x64/lib/sharp-win32-x64-0.35.5.node
+advapi32.dll            3
+    GetCurrentHwProfileW
+    GetFileSecurityW
+    RegLoadMUIStringW
+bcrypt.dll              3
+    BCryptDestroyKey
+    BCryptEncrypt
+    BCryptGenerateSymmetricKey
+iphlpapi.dll            1
+    GetIpForwardTable2
+kernel32.dll            8
+    CreateMemoryResourceNotification
+    GetLongPathNameA
+    Module32FirstW
+    Module32NextW
+    PeekConsoleInputW
+    QueryDosDeviceW
+    QueryMemoryResourceNotification
+    SetThreadErrorMode
+node.exe               53 (53 delay-load only)  (no such DLL yet)
+    napi_add_finalizer  [delay]
+    napi_call_function  [delay]
+    napi_close_escapable_handle_scope  [delay]
+    napi_close_handle_scope  [delay]
+    napi_create_array  [delay]
+    napi_create_array_with_length  [delay]
+    napi_create_async_work  [delay]
+    napi_create_buffer_copy  [delay]
+    napi_create_double  [delay]
+    napi_create_error  [delay]
+    napi_create_external_buffer  [delay]
+    napi_create_function  [delay]
+    napi_create_object  [delay]
+    napi_create_reference  [delay]
+    napi_create_string_latin1  [delay]
+    napi_create_string_utf8  [delay]
+    napi_create_type_error  [delay]
+    napi_define_properties  [delay]
+    napi_delete_async_work  [delay]
+    napi_delete_reference  [delay]
+    napi_escape_handle  [delay]
+    napi_fatal_error  [delay]
+    napi_get_and_clear_last_exception  [delay]
+    napi_get_array_length  [delay]
+    napi_get_boolean  [delay]
+    napi_get_cb_info  [delay]
+    napi_get_element  [delay]
+    napi_get_last_error_info  [delay]
+    napi_get_named_property  [delay]
+    napi_get_null  [delay]
+    napi_get_property  [delay]
+    napi_get_property_names  [delay]
+    napi_get_reference_value  [delay]
+    napi_get_typedarray_info  [delay]
+    napi_get_undefined  [delay]
+    napi_get_value_bool  [delay]
+    napi_get_value_double  [delay]
+    napi_get_value_int32  [delay]
+    napi_get_value_int64  [delay]
+    napi_get_value_string_utf8  [delay]
+    napi_get_value_uint32  [delay]
+    napi_has_named_property  [delay]
+    napi_has_own_property  [delay]
+    napi_has_property  [delay]
+    napi_is_exception_pending  [delay]
+    napi_make_callback  [delay]
+    napi_open_escapable_handle_scope  [delay]
+    napi_open_handle_scope  [delay]
+    napi_queue_async_work  [delay]
+    napi_set_element  [delay]
+    napi_set_named_property  [delay]
+    napi_throw  [delay]
+    napi_typeof  [delay]
+ntdll.dll               1
+    NtWriteFile
+shell32.dll             2
+    SHBindToParent
+    SHGetDesktopFolder
+shlwapi.dll             1
+    StrRetToStrW
+ucrtbase.dll          261  (no such DLL yet)
+    ___lc_codepage_func
+    ___mb_cur_max_func
+    __acrt_iob_func
+    __intrinsic_setjmp
+    __pctype_func
+    __setusermatherr
+    __stdio_common_vfprintf
+    __stdio_common_vfscanf
+    __stdio_common_vfwprintf
+    __stdio_common_vsnwprintf_s
+    __stdio_common_vsprintf
+    __stdio_common_vsscanf
+    __stdio_common_vswprintf
+    __stdio_common_vswprintf_s
+    __sys_nerr
+    _aligned_free
+    _aligned_malloc
+    _assert
+    _beginthreadex
+    _chmod
+    _chsize
+    _close
+    _commit
+    _configthreadlocale
+    _create_locale
+    _ctime64
+    _dup
+    _dup2
+    _endthreadex
+    _errno
+    _execute_onexit_table
+    _exit
+    _fdopen
+    _fflush_nolock
+    _fileno
+    _findclose
+    _findfirst64i32
+    _findnext64i32
+    _free_locale
+    _fstat64
+    _fullpath
+    _get_osfhandle
+    _get_timezone
+    _getdrive
+    _getpid
+    _gmtime64
+    _gmtime64_s
+    _hypot
+    _initialize_onexit_table
+    _initterm
+    _initterm_e
+    _isatty
+    _isnan
+    _kbhit
+    _localtime64
+    _localtime64_s
+    _lock_file
+    _lseek
+    _lseeki64
+    _mbsrchr
+    _mbtowc_l
+    _mkdir
+    _mktime64
+    _open
+    _open_osfhandle
+    _pipe
+    _read
+    _register_onexit_function
+    _rmdir
+    _set_abort_behavior
+    _set_invalid_parameter_handler
+    _setmaxstdio
+    _setmode
+    _sopen
+    _stat64
+    _strdup
+    _strftime_l
+    _stricmp
+    _strnicmp
+    _strtod_l
+    _time32
+    _time64
+    _ui64toa_s
+    _unlink
+    _unlock_file
+    _waccess
+    _wchdir
+    _wchmod
+    _wcreat
+    _wcsdup
+    _wcsicmp
+    _wcsnicmp
+    _wfindfirst64i32
+    _wfindnext64i32
+    _wfopen
+    _wfreopen
+    _wfullpath
+    _wmkdir
+    _wopen
+    _wputenv
+    _wremove
+    _write
+    _wrmdir
+    _wspawnv
+    _wspawnve
+    _wspawnvp
+    _wspawnvpe
+    _wunlink
+    _wutime64
+    abort
+    acos
+    acosh
+    asin
+    asinh
+    atan
+    atan2
+    atanh
+    atof
+    atoi
+    atol
+    bsearch
+    calloc
+    cbrtf
+    ceil
+    ceilf
+    cos
+    cosf
+    cosh
+    exit
+    exp
+    exp2
+    exp2f
+    expf
+    fclose
+    feof
+    ferror
+    fflush
+    fgetc
+    fgetwc
+    floor
+    floorf
+    fmod
+    fmodf
+    fopen
+    fputc
+    fputs
+    fputwc
+    fread
+    free
+    freopen
+    frexp
+    fseek
+    ftell
+    fwrite
+    getc
+    getenv
+    hypot
+    isalpha
+    isdigit
+    islower
+    isprint
+    isspace
+    isupper
+    iswctype
+    isxdigit
+    localeconv
+    log
+    log10
+    log1p
+    log1pf
+    log2
+    log2f
+    logf
+    longjmp
+    lrint
+    lroundf
+    malloc
+    mbrlen
+    mbrtowc
+    mbsrtowcs
+    mbstowcs
+    memchr
+    memcmp
+    memcpy
+    memmove
+    memset
+    perror
+    pow
+    powf
+    putchar
+    puts
+    qsort
+    raise
+    rand
+    rand_s
+    realloc
+    remove
+    rename
+    rewind
+    rint
+    rintf
+    round
+    roundf
+    setlocale
+    sin
+    sinf
+    sinh
+    sqrt
+    sqrtf
+    srand
+    strcat
+    strchr
+    strcmp
+    strcpy
+    strcspn
+    strerror
+    strerror_s
+    strftime
+    strlen
+    strncat
+    strncmp
+    strncpy
+    strncpy_s
+    strnlen
+    strpbrk
+    strrchr
+    strspn
+    strstr
+    strtof
+    strtoimax
+    strtol
+    strtoll
+    strtoul
+    strtoull
+    tan
+    tanf
+    tanh
+    tolower
+    toupper
+    towlower
+    trunc
+    truncf
+    ungetc
+    ungetwc
+    wcrtomb
+    wcrtomb_s
+    wcscat
+    wcschr
+    wcscmp
+    wcscpy
+    wcslen
+    wcsncmp
+    wcsncpy
+    wcsnlen
+    wcsrchr
+    wcsspn
+    wcstol
+    wcstoll
+    wcstoul
+    wcstoull
+    wctomb
+333 missing in 9 DLLs; 3 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node
+node.exe               98 (98 delay-load only)  (no such DLL yet)
+    napi_add_env_cleanup_hook  [delay]
+    napi_add_finalizer  [delay]
+    napi_call_function  [delay]
+    napi_call_threadsafe_function  [delay]
+    napi_check_object_type_tag  [delay]
+    napi_close_escapable_handle_scope  [delay]
+    napi_close_handle_scope  [delay]
+    napi_coerce_to_bool  [delay]
+    napi_coerce_to_string  [delay]
+    napi_create_array  [delay]
+    napi_create_array_with_length  [delay]
+    napi_create_arraybuffer  [delay]
+    napi_create_async_work  [delay]
+    napi_create_bigint_int64  [delay]
+    napi_create_bigint_uint64  [delay]
+    napi_create_buffer  [delay]
+    napi_create_double  [delay]
+    napi_create_error  [delay]
+    napi_create_external  [delay]
+    napi_create_external_arraybuffer  [delay]
+    napi_create_function  [delay]
+    napi_create_int32  [delay]
+    napi_create_int64  [delay]
+    napi_create_object  [delay]
+    napi_create_reference  [delay]
+    napi_create_string_latin1  [delay]
+    napi_create_string_utf16  [delay]
+    napi_create_string_utf8  [delay]
+    napi_create_symbol  [delay]
+    napi_create_threadsafe_function  [delay]
+    napi_create_type_error  [delay]
+    napi_create_typedarray  [delay]
+    napi_create_uint32  [delay]
+    napi_define_class  [delay]
+    napi_define_properties  [delay]
+    napi_delete_async_work  [delay]
+    napi_delete_reference  [delay]
+    napi_escape_handle  [delay]
+    napi_fatal_error  [delay]
+    napi_get_all_property_names  [delay]
+    napi_get_and_clear_last_exception  [delay]
+    napi_get_array_length  [delay]
+    napi_get_arraybuffer_info  [delay]
+    napi_get_boolean  [delay]
+    napi_get_buffer_info  [delay]
+    napi_get_cb_info  [delay]
+    napi_get_element  [delay]
+    napi_get_last_error_info  [delay]
+    napi_get_named_property  [delay]
+    napi_get_new_target  [delay]
+    napi_get_node_version  [delay]
+    napi_get_null  [delay]
+    napi_get_property  [delay]
+    napi_get_reference_value  [delay]
+    napi_get_typedarray_info  [delay]
+    napi_get_undefined  [delay]
+    napi_get_uv_event_loop  [delay]
+    napi_get_value_bigint_int64  [delay]
+    napi_get_value_bigint_uint64  [delay]
+    napi_get_value_bool  [delay]
+    napi_get_value_double  [delay]
+    napi_get_value_external  [delay]
+    napi_get_value_int32  [delay]
+    napi_get_value_int64  [delay]
+    napi_get_value_string_utf16  [delay]
+    napi_get_value_string_utf8  [delay]
+    napi_get_version  [delay]
+    napi_has_property  [delay]
+    napi_is_array  [delay]
+    napi_is_arraybuffer  [delay]
+    napi_is_buffer  [delay]
+    napi_is_exception_pending  [delay]
+    napi_is_typedarray  [delay]
+    napi_new_instance  [delay]
+    napi_object_freeze  [delay]
+    napi_open_escapable_handle_scope  [delay]
+    napi_open_handle_scope  [delay]
+    napi_queue_async_work  [delay]
+    napi_release_threadsafe_function  [delay]
+    napi_remove_wrap  [delay]
+    napi_run_script  [delay]
+    napi_set_element  [delay]
+    napi_set_named_property  [delay]
+    napi_set_property  [delay]
+    napi_throw  [delay]
+    napi_type_tag_object  [delay]
+    napi_typeof  [delay]
+    napi_unref_threadsafe_function  [delay]
+    napi_unwrap  [delay]
+    napi_wrap  [delay]
+    uv_close  [delay]
+    uv_handle_size  [delay]
+    uv_poll_init_socket  [delay]
+    uv_poll_start  [delay]
+    uv_poll_stop  [delay]
+    uv_ref  [delay]
+    uv_strerror  [delay]
+    uv_unref  [delay]
+98 missing in 1 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/sherpa-onnx-win-x64/sherpa-onnx.node
+advapi32.dll            1
+    EnumServicesStatusExW
+dbghelp.dll             1
+    ImageDirectoryEntryToData
+kernel32.dll            2
+    PathCchRemoveBackslash
+    PathCchRemoveFileSpec
+node.exe               61 (61 delay-load only)  (no such DLL yet)
+    napi_add_finalizer  [delay]
+    napi_call_function  [delay]
+    napi_call_threadsafe_function  [delay]
+    napi_close_escapable_handle_scope  [delay]
+    napi_close_handle_scope  [delay]
+    napi_create_array_with_length  [delay]
+    napi_create_arraybuffer  [delay]
+    napi_create_async_work  [delay]
+    napi_create_double  [delay]
+    napi_create_error  [delay]
+    napi_create_external  [delay]
+    napi_create_external_arraybuffer  [delay]
+    napi_create_function  [delay]
+    napi_create_object  [delay]
+    napi_create_promise  [delay]
+    napi_create_reference  [delay]
+    napi_create_string_latin1  [delay]
+    napi_create_string_utf8  [delay]
+    napi_create_threadsafe_function  [delay]
+    napi_create_type_error  [delay]
+    napi_create_typedarray  [delay]
+    napi_define_properties  [delay]
+    napi_delete_async_work  [delay]
+    napi_delete_reference  [delay]
+    napi_escape_handle  [delay]
+    napi_fatal_error  [delay]
+    napi_get_and_clear_last_exception  [delay]
+    napi_get_array_length  [delay]
+    napi_get_arraybuffer_info  [delay]
+    napi_get_boolean  [delay]
+    napi_get_cb_info  [delay]
+    napi_get_element  [delay]
+    napi_get_global  [delay]
+    napi_get_last_error_info  [delay]
+    napi_get_named_property  [delay]
+    napi_get_null  [delay]
+    napi_get_property  [delay]
+    napi_get_reference_value  [delay]
+    napi_get_typedarray_info  [delay]
+    napi_get_undefined  [delay]
+    napi_get_value_bool  [delay]
+    napi_get_value_double  [delay]
+    napi_get_value_external  [delay]
+    napi_get_value_int32  [delay]
+    napi_get_value_string_utf8  [delay]
+    napi_has_named_property  [delay]
+    napi_has_property  [delay]
+    napi_is_array  [delay]
+    napi_is_exception_pending  [delay]
+    napi_is_typedarray  [delay]
+    napi_open_escapable_handle_scope  [delay]
+    napi_open_handle_scope  [delay]
+    napi_queue_async_work  [delay]
+    napi_reject_deferred  [delay]
+    napi_release_threadsafe_function  [delay]
+    napi_resolve_deferred  [delay]
+    napi_set_element  [delay]
+    napi_set_named_property  [delay]
+    napi_set_property  [delay]
+    napi_throw  [delay]
+    napi_typeof  [delay]
+setupapi.dll            1
+    SetupDiGetDeviceRegistryPropertyW
+66 missing in 5 DLLs; 3 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/@vscode/ripgrep-win32-x64/bin/rg.exe
+ntdll.dll               2
+    NtReadFile
+    NtWriteFile
+2 missing in 1 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe
+bcrypt.dll             14
+    BCryptDecrypt
+    BCryptDeriveKey
+    BCryptDestroyKey
+    BCryptDestroySecret
+    BCryptEncrypt
+    BCryptExportKey
+    BCryptFinalizeKeyPair
+    BCryptGenerateKeyPair
+    BCryptGenerateSymmetricKey
+    BCryptImportKey
+    BCryptImportKeyPair
+    BCryptKeyDerivation
+    BCryptSecretAgreement
+    BCryptVerifySignature
+crypt32.dll            19
+    CertAddCRLContextToStore
+    CertCreateCRLContext
+    CertEnumCRLsInStore
+    CertFindCertificateInCRL
+    CertFreeCRLContext
+    CertGetPublicKeyLength
+    CertStrToNameW
+    CertVerifySubjectCertificateContext
+    CryptEncodeObject
+    CryptEncodeObjectEx
+    CryptExportPublicKeyInfoFromBCryptKeyHandle
+    CryptImportPublicKeyInfoEx2
+    CryptMemFree
+    CryptMsgControl
+    CryptMsgOpenToDecode
+    CryptMsgOpenToEncode
+    CryptMsgUpdate
+    CryptRetrieveTimeStamp
+    CryptVerifyTimeStampSignature
+d2d1.dll                2  (no such DLL yet)
+    #1
+    #2
+d3d9.dll                1  (no such DLL yet)
+    Direct3DCreate9
+gdi32.dll              18
+    CreateBitmapIndirect
+    CreateDIBitmap
+    CreateICW
+    CreatePatternBrush
+    CreatePolyPolygonRgn
+    DeleteMetaFile
+    GdiGradientFill
+    GdiSetBatchLimit
+    GetEnhMetaFileW
+    GetFontUnicodeRanges
+    GetGlyphIndicesW
+    GetMetaFileBitsEx
+    GetTextExtentPointI
+    PolyDraw
+    ResetDCW
+    SelectPalette
+    SetMetaFileBitsEx
+    TranslateCharsetInfo
+gdiplus.dll           102
+    GdipAddPathBezier
+    GdipAddPathBeziers
+    GdipAddPathLine
+    GdipAddPathLine2
+    GdipAlloc
+    GdipBitmapGetPixel
+    GdipBitmapLockBits
+    GdipBitmapSetPixel
+    GdipBitmapUnlockBits
+    GdipCloneBrush
+    GdipCloneFontFamily
+    GdipCloneImage
+    GdipClosePathFigure
+    GdipCreateBitmapFromGdiDib
+    GdipCreateBitmapFromHBITMAP
+    GdipCreateBitmapFromScan0
+    GdipCreateFont
+    GdipCreateFontFamilyFromName
+    GdipCreateHBITMAPFromBitmap
+    GdipCreateImageAttributes
+    GdipCreateLineBrush
+    GdipCreateMatrix
+    GdipCreatePath
+    GdipCreatePathGradientFromPath
+    GdipCreateSolidFill
+    GdipCreateTexture
+    GdipCreateTextureIAI
+    GdipDeleteBrush
+    GdipDeleteFont
+    GdipDeleteFontFamily
+    GdipDeleteMatrix
+    GdipDeletePath
+    GdipDeletePrivateFontCollection
+    GdipDisposeImage
+    GdipDisposeImageAttributes
+    GdipDrawBezier
+    GdipDrawImage
+    GdipDrawImagePointsRect
+    GdipDrawImageRectRectI
+    GdipDrawPath
+    GdipDrawString
+    GdipFillPath
+    GdipFillRectangle
+    GdipFillRectangleI
+    GdipFlush
+    GdipFree
+    GdipGetCellAscent
+    GdipGetDC
+    GdipGetDpiX
+    GdipGetDpiY
+    GdipGetEmHeight
+    GdipGetFamilyName
+    GdipGetFontCollectionFamilyCount
+    GdipGetFontCollectionFamilyList
+    GdipGetFontSize
+    GdipGetImageGraphicsContext
+    GdipGetImageHeight
+    GdipGetImagePixelFormat
+    GdipGetImageWidth
+    GdipGetPathWorldBounds
+    GdipGetPixelOffsetMode
+    GdipGetPointCount
+    GdipGraphicsClear
+    GdipMultiplyTextureTransform
+    GdipNewPrivateFontCollection
+    GdipPrivateAddFontFile
+    GdipReleaseDC
+    GdipResetClip
+    GdipResetPath
+    GdipResetWorldTransform
+    GdipScaleTextureTransform
+    GdipScaleWorldTransform
+    GdipSetClipPath
+    GdipSetCompositingMode
+    GdipSetCompositingQuality
+    GdipSetImageAttributesColorMatrix
+    GdipSetImageAttributesWrapMode
+    GdipSetInterpolationMode
+    GdipSetLinePresetBlend
+    GdipSetLineTransform
+    GdipSetMatrixElements
+    GdipSetPageUnit
+    GdipSetPathFillMode
+    GdipSetPathGradientCenterPoint
+    GdipSetPathGradientPresetBlend
+    GdipSetPathGradientWrapMode
+    GdipSetPenDashArray
+    GdipSetPenDashCap197819
+    GdipSetPenDashOffset
+    GdipSetPenEndCap
+    GdipSetPenLineCap197819
+    GdipSetPenLineJoin
+    GdipSetPenMiterLimit
+    GdipSetPenStartCap
+    GdipSetPixelOffsetMode
+    GdipSetSolidFillColor
+    GdipSetTextRenderingHint
+    GdipSetTextureWrapMode
+    GdipSetWorldTransform
+    GdipStartPathFigure
+    GdipTransformMatrixPoints
+    GdipTransformPath
+imm32.dll               2
+    ImmGetProperty
+    ImmSetCompositionFontW
+kernel32.dll           10
+    CreateTimerQueueTimer
+    DeleteTimerQueueTimer
+    EnumSystemLocalesA
+    FatalAppExitW
+    GetLogicalDriveStringsW
+    IsBadReadPtr
+    IsBadWritePtr
+    SetConsoleScreenBufferSize
+    SetThreadExecutionState
+    timeGetTime
+mfplay.dll              1  (no such DLL yet)
+    MFPCreateMediaPlayer
+mfreadwrite.dll         1  (no such DLL yet)
+    MFCreateSourceReaderFromURL
+mpr.dll                 6
+    WNetCancelConnection2W
+    WNetCloseEnum
+    WNetEnumResourceW
+    WNetGetResourceInformationW
+    WNetGetUserW
+    WNetOpenEnumW
+msvcp140.dll          295  (no such DLL yet)
+    ??0?$basic_ios@DU?$char_traits@D@std@@@std@@IEAA@XZ
+    ??0?$basic_ios@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@@Z
+    ??0?$basic_ios@_WU?$char_traits@_W@std@@@std@@IEAA@XZ
+    ??0?$basic_ios@_WU?$char_traits@_W@std@@@std@@QEAA@PEAV?$basic_streambuf@_WU?$char_traits@_W@std@@@1@@Z
+    ??0?$basic_iostream@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@@Z
+    ??0?$basic_istream@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
+    ??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
+    ??0?$basic_ostream@_WU?$char_traits@_W@std@@@std@@QEAA@PEAV?$basic_streambuf@_WU?$char_traits@_W@std@@@1@_N@Z
+    ??0?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAA@XZ
+    ??0?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@IEAA@XZ
+    ??0?$codecvt@DDU_Mbstatet@@@std@@QEAA@_K@Z
+    ??0?$codecvt@_WDU_Mbstatet@@@std@@QEAA@AEBV_Locinfo@1@_K@Z
+    ??0?$codecvt@_WDU_Mbstatet@@@std@@QEAA@_K@Z
+    ??0?$ctype@D@std@@QEAA@AEBV_Locinfo@1@_K@Z
+    ??0?$ctype@_W@std@@QEAA@AEBV_Locinfo@1@_K@Z
+    ??0?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QEAA@_K@Z
+    ??0?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@QEAA@_K@Z
+    ??0?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QEAA@_K@Z
+    ??0?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@QEAA@_K@Z
+    ??0?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QEAA@_K@Z
+    ??0?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@QEAA@_K@Z
+    ??0_Locinfo@std@@QEAA@HPEBD@Z
+    ??0_Locinfo@std@@QEAA@PEBD@Z
+    ??0_Lockit@std@@QEAA@H@Z
+    ??0codecvt_base@std@@QEAA@_K@Z
+    ??0facet@locale@std@@IEAA@_K@Z
+    ??0ios_base@std@@IEAA@XZ
+    ??1?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAA@XZ
+    ??1?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@UEAA@XZ
+    ??1?$codecvt@_WDU_Mbstatet@@@std@@MEAA@XZ
+    ??1?$ctype@D@std@@MEAA@XZ
+    ??1?$ctype@_W@std@@MEAA@XZ
+    ??1?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEAA@XZ
+    ??1?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEAA@XZ
+    ??1_Locinfo@std@@QEAA@XZ
+    ??1_Lockit@std@@QEAA@XZ
+    ??1facet@locale@std@@MEAA@XZ
+    ??1ios_base@std@@UEAA@XZ
+    ??4?$_Yarn@D@std@@QEAAAEAV01@PEBD@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAG@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAH@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAI@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAJ@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAM@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEAN@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEA_J@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEA_K@Z
+    ??5?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@AEA_N@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@F@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@G@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@H@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@I@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@J@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@K@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@M@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@N@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@O@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@PEBX@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@_J@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@_K@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@_N@Z
+    ??Bios_base@std@@QEBA_NXZ
+    ?_Decref@facet@locale@std@@UEAAPEAV_Facet_base@3@XZ
+    ?_Findarr@ios_base@std@@AEAAAEAU_Iosarray@12@H@Z
+    ?_Fiopen@std@@YAPEAU_iobuf@@PEBDHH@Z
+    ?_Fiopen@std@@YAPEAU_iobuf@@PEB_WHH@Z
+    ?_Getcat@?$codecvt@DDU_Mbstatet@@@std@@SA_KPEAPEBVfacet@locale@2@PEBV42@@Z
+    ?_Getcat@?$ctype@D@std@@SA_KPEAPEBVfacet@locale@2@PEBV42@@Z
+    ?_Getcat@?$ctype@_W@std@@SA_KPEAPEBVfacet@locale@2@PEBV42@@Z
+    ?_Getcat@?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@SA_KPEAPEBVfacet@locale@2@PEBV42@@Z
+    ?_Getcat@?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@SA_KPEAPEBVfacet@locale@2@PEBV42@@Z
+    ?_Getcoll@_Locinfo@std@@QEBA?AU_Collvec@@XZ
+    ?_Getcvt@_Locinfo@std@@QEBA?AU_Cvtvec@@XZ
+    ?_Getgloballocale@locale@std@@CAPEAV_Locimp@12@XZ
+    ?_Id_cnt@id@locale@std@@0HA
+    ?_Incref@facet@locale@std@@UEAAXXZ
+    ?_Init@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXXZ
+    ?_Init@locale@std@@CAPEAV_Locimp@12@_N@Z
+    ?_Ipfx@?$basic_istream@DU?$char_traits@D@std@@@std@@QEAA_N_N@Z
+    ?_Locimp_Addfac@_Locimp@locale@std@@CAXPEAV123@PEAVfacet@23@_K@Z
+    ?_Lock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+    ?_Lock@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@UEAAXXZ
+    ?_Makeloc@_Locimp@locale@std@@CAPEAV123@AEBV_Locinfo@3@HPEAV123@PEBV23@@Z
+    ?_New_Locimp@_Locimp@locale@std@@CAPEAV123@AEBV123@@Z
+    ?_New_Locimp@_Locimp@locale@std@@CAPEAV123@_N@Z
+    ?_Osfx@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAXXZ
+    ?_Osfx@?$basic_ostream@_WU?$char_traits@_W@std@@@std@@QEAAXXZ
+    ?_Random_device@std@@YAIXZ
+    ?_Syserror_map@std@@YAPEBDH@Z
+    ?_Throw_Cpp_error@std@@YAXH@Z
+    ?_Unlock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+    ?_Unlock@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@UEAAXXZ
+    ?_Winerror_map@std@@YAHH@Z
+    ?_XLgamma@std@@YANN@Z
+    ?_Xbad_alloc@std@@YAXXZ
+    ?_Xbad_function_call@std@@YAXXZ
+    ?_Xinvalid_argument@std@@YAXPEBD@Z
+    ?_Xlength_error@std@@YAXPEBD@Z
+    ?_Xout_of_range@std@@YAXPEBD@Z
+    ?_Xoverflow_error@std@@YAXPEBD@Z
+    ?_Xregex_error@std@@YAXW4error_type@regex_constants@1@@Z
+    ?_Xruntime_error@std@@YAXPEBD@Z
+    ?__ExceptionPtrAssign@@YAXPEAXPEBX@Z
+    ?__ExceptionPtrCopy@@YAXPEAXPEBX@Z
+    ?__ExceptionPtrCreate@@YAXPEAX@Z
+    ?__ExceptionPtrCurrentException@@YAXPEAX@Z
+    ?__ExceptionPtrDestroy@@YAXPEAX@Z
+    ?__ExceptionPtrRethrow@@YAXPEBX@Z
+    ?__ExceptionPtrToBool@@YA_NPEBX@Z
+    ?bad@ios_base@std@@QEBA_NXZ
+    ?cerr@std@@3V?$basic_ostream@DU?$char_traits@D@std@@@1@A
+    ?cin@std@@3V?$basic_istream@DU?$char_traits@D@std@@@1@A
+    ?classic@locale@std@@SAAEBV12@XZ
+    ?clear@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAAXH_N@Z
+    ?cout@std@@3V?$basic_ostream@DU?$char_traits@D@std@@@1@A
+    ?do_always_noconv@?$codecvt@DDU_Mbstatet@@@std@@MEBA_NXZ
+    ?do_always_noconv@?$codecvt@_WDU_Mbstatet@@@std@@MEBA_NXZ
+    ?do_encoding@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHXZ
+    ?do_encoding@codecvt_base@std@@MEBAHXZ
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAG@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAI@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAJ@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAK@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAM@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAN@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAO@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEAPEAX@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEA_J@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEA_K@Z
+    ?do_get@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@DU?$char_traits@D@std@@@2@V32@0AEAVios_base@2@AEAHAEA_N@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAG@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAI@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAJ@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAK@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAM@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAN@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAO@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEAPEAX@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEA_J@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEA_K@Z
+    ?do_get@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@0AEAVios_base@2@AEAHAEA_N@Z
+    ?do_in@?$codecvt@DDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEBD1AEAPEBDPEAD3AEAPEAD@Z
+    ?do_in@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEBD1AEAPEBDPEA_W3AEAPEA_W@Z
+    ?do_is@?$ctype@_W@std@@MEBAPEB_WPEB_W0PEAF@Z
+    ?do_is@?$ctype@_W@std@@MEBA_NF_W@Z
+    ?do_length@?$codecvt@DDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEBD1_K@Z
+    ?do_length@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEBD1_K@Z
+    ?do_max_length@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHXZ
+    ?do_max_length@codecvt_base@std@@MEBAHXZ
+    ?do_narrow@?$ctype@D@std@@MEBADDD@Z
+    ?do_narrow@?$ctype@D@std@@MEBAPEBDPEBD0DPEAD@Z
+    ?do_narrow@?$ctype@_W@std@@MEBAD_WD@Z
+    ?do_narrow@?$ctype@_W@std@@MEBAPEB_WPEB_W0DPEAD@Z
+    ?do_out@?$codecvt@DDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEBD1AEAPEBDPEAD3AEAPEAD@Z
+    ?do_out@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEB_W1AEAPEB_WPEAD3AEAPEAD@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DJ@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DK@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DN@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DO@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DPEBX@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@D_J@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@D_K@Z
+    ?do_put@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@D_N@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WJ@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WK@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WN@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WO@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WPEBX@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_W_J@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_W_K@Z
+    ?do_put@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@MEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_W_N@Z
+    ?do_scan_is@?$ctype@_W@std@@MEBAPEB_WFPEB_W0@Z
+    ?do_scan_not@?$ctype@_W@std@@MEBAPEB_WFPEB_W0@Z
+    ?do_tolower@?$ctype@D@std@@MEBADD@Z
+    ?do_tolower@?$ctype@D@std@@MEBAPEBDPEADPEBD@Z
+    ?do_tolower@?$ctype@_W@std@@MEBAPEB_WPEA_WPEB_W@Z
+    ?do_tolower@?$ctype@_W@std@@MEBA_W_W@Z
+    ?do_toupper@?$ctype@D@std@@MEBADD@Z
+    ?do_toupper@?$ctype@D@std@@MEBAPEBDPEADPEBD@Z
+    ?do_toupper@?$ctype@_W@std@@MEBAPEB_WPEA_WPEB_W@Z
+    ?do_toupper@?$ctype@_W@std@@MEBA_W_W@Z
+    ?do_unshift@?$codecvt@DDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEAD1AEAPEAD@Z
+    ?do_unshift@?$codecvt@_WDU_Mbstatet@@@std@@MEBAHAEAU_Mbstatet@@PEAD1AEAPEAD@Z
+    ?do_widen@?$ctype@D@std@@MEBADD@Z
+    ?do_widen@?$ctype@D@std@@MEBAPEBDPEBD0PEAD@Z
+    ?do_widen@?$ctype@_W@std@@MEBAPEBDPEBD0PEA_W@Z
+    ?do_widen@?$ctype@_W@std@@MEBA_WD@Z
+    ?eof@ios_base@std@@QEBA_NXZ
+    ?exceptions@ios_base@std@@QEAAXH@Z
+    ?fail@ios_base@std@@QEBA_NXZ
+    ?flush@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@XZ
+    ?flush@?$basic_ostream@_WU?$char_traits@_W@std@@@std@@QEAAAEAV12@XZ
+    ?get@?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAHXZ
+    ?getloc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEBA?AVlocale@2@XZ
+    ?getloc@ios_base@std@@QEBA?AVlocale@2@XZ
+    ?good@ios_base@std@@QEBA_NXZ
+    ?id@?$codecvt@DDU_Mbstatet@@@std@@2V0locale@2@A
+    ?id@?$codecvt@_WDU_Mbstatet@@@std@@2V0locale@2@A
+    ?id@?$collate@D@std@@2V0locale@2@A
+    ?id@?$collate@_W@std@@2V0locale@2@A
+    ?id@?$ctype@D@std@@2V0locale@2@A
+    ?id@?$ctype@_W@std@@2V0locale@2@A
+    ?id@?$money_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$money_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$money_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$money_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$moneypunct@D$00@std@@2V0locale@2@A
+    ?id@?$moneypunct@D$0A@@std@@2V0locale@2@A
+    ?id@?$moneypunct@_W$00@std@@2V0locale@2@A
+    ?id@?$moneypunct@_W$0A@@std@@2V0locale@2@A
+    ?id@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$num_get@_WV?$istreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$num_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$numpunct@D@std@@2V0locale@2@A
+    ?id@?$numpunct@_W@std@@2V0locale@2@A
+    ?id@?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@2V0locale@2@A
+    ?id@?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@2V0locale@2@A
+    ?imbue@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAA?AVlocale@2@AEBV32@@Z
+    ?imbue@?$basic_ios@_WU?$char_traits@_W@std@@@std@@QEAA?AVlocale@2@AEBV32@@Z
+    ?imbue@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAXAEBVlocale@2@@Z
+    ?imbue@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAAXAEBVlocale@2@@Z
+    ?init@?$basic_ios@DU?$char_traits@D@std@@@std@@IEAAXPEAV?$basic_streambuf@DU?$char_traits@D@std@@@2@_N@Z
+    ?overflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHH@Z
+    ?pbackfail@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHH@Z
+    ?peek@?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAHXZ
+    ?pubimbue@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAA?AVlocale@2@AEBV32@@Z
+    ?put@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@D@Z
+    ?put@?$basic_ostream@_WU?$char_traits@_W@std@@@std@@QEAAAEAV12@_W@Z
+    ?put@?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DPEBUtm@@DD@Z
+    ?put@?$time_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@std@@@std@@QEBA?AV?$ostreambuf_iterator@DU?$char_traits@D@std@@@2@V32@AEAVios_base@2@DPEBUtm@@PEBD3@Z
+    ?put@?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@QEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WPEBUtm@@DD@Z
+    ?put@?$time_put@_WV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@std@@@std@@QEBA?AV?$ostreambuf_iterator@_WU?$char_traits@_W@std@@@2@V32@AEAVios_base@2@_WPEBUtm@@PEB_W4@Z
+    ?putback@?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@D@Z
+    ?rdbuf@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAAPEAV?$basic_streambuf@DU?$char_traits@D@std@@@2@PEAV32@@Z
+    ?read@?$basic_istream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@PEAD_J@Z
+    ?register_callback@ios_base@std@@QEAAXP6AXW4event@12@AEAV12@H@ZH@Z
+    ?sbumpc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHXZ
+    ?sbumpc@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@QEAAGXZ
+    ?seekoff@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA?AV?$fpos@U_Mbstatet@@@2@_JHH@Z
+    ?seekpos@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA?AV?$fpos@U_Mbstatet@@@2@V32@H@Z
+    ?setbuf@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAPEAV12@PEAD_J@Z
+    ?setbuf@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAAPEAV12@PEA_W_J@Z
+    ?setprecision@std@@YA?AU?$_Smanip@_J@1@_J@Z
+    ?setstate@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAAXH_N@Z
+    ?setstate@?$basic_ios@_WU?$char_traits@_W@std@@@std@@QEAAXH_N@Z
+    ?setw@std@@YA?AU?$_Smanip@_J@1@_J@Z
+    ?sgetc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHXZ
+    ?sgetc@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@QEAAGXZ
+    ?showmanyc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JXZ
+    ?showmanyc@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAA_JXZ
+    ?snextc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHXZ
+    ?sputc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHD@Z
+    ?sputc@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@QEAAG_W@Z
+    ?swap@?$basic_ostream@DU?$char_traits@D@std@@@std@@IEAAXAEAV12@@Z
+    ?swap@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXAEAV12@@Z
+    ?sync@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+    ?sync@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAAHXZ
+    ?sync_with_stdio@ios_base@std@@SA_N_N@Z
+    ?tellp@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAA?AV?$fpos@U_Mbstatet@@@2@XZ
+    ?uflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+    ?uflow@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAAGXZ
+    ?uncaught_exceptions@std@@YAHXZ
+    ?underflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+    ?wcout@std@@3V?$basic_ostream@_WU?$char_traits@_W@std@@@1@A
+    ?widen@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBADD@Z
+    ?widen@?$basic_ios@_WU?$char_traits@_W@std@@@std@@QEBA_WD@Z
+    ?write@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@PEBD_J@Z
+    ?xalloc@ios_base@std@@SAHXZ
+    ?xsgetn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEAD_J@Z
+    ?xsgetn@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAA_JPEA_W_J@Z
+    ?xsputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEBD_J@Z
+    ?xsputn@?$basic_streambuf@_WU?$char_traits@_W@std@@@std@@MEAA_JPEB_W_J@Z
+    _Cnd_broadcast
+    _Cnd_do_broadcast_at_thread_exit
+    _Cnd_signal
+    _Cnd_wait
+    _Cosh
+    _Exp
+    _Mbrtowc
+    _Mtx_lock
+    _Mtx_unlock
+    _Query_perf_counter
+    _Query_perf_frequency
+    _Sinh
+    _Strcoll
+    _Strxfrm
+    _Thrd_detach
+    _Thrd_hardware_concurrency
+    _Thrd_id
+    _Thrd_join
+    _Wcscoll
+    _Wcsxfrm
+    _Xtime_get_ticks
+msvcp140_1.dll          1  (no such DLL yet)
+    _Aligned_get_default_resource
+msvcp140_2.dll          1  (no such DLL yet)
+    __std_smf_hypot3
+msvcp140_atomic_wait.dll    2  (no such DLL yet)
+    __std_atomic_notify_all_direct
+    __std_atomic_wait_direct
+ncrypt.dll              7  (no such DLL yet)
+    NCryptDecrypt
+    NCryptDeriveKey
+    NCryptFreeObject
+    NCryptGetProperty
+    NCryptImportKey
+    NCryptSecretAgreement
+    NCryptSignHash
+netapi32.dll            1
+    DavGetHTTPFromUNCPath
+ole32.dll              18
+    CoGetCurrentProcess
+    CoWaitForMultipleHandles
+    CreateBindCtx
+    CreateStreamOnHGlobal
+    GetHGlobalFromStream
+    OleCreate
+    OleCreateFromData
+    OleCreateFromFile
+    OleCreateLinkToFile
+    OleIsRunning
+    OleLoad
+    OleQueryCreateFromData
+    OleRun
+    OleSave
+    OleSetContainedObject
+    StgCreateDocfile
+    StgOpenStorage
+    WriteClassStg
+oleaut32.dll           26
+    #177
+    #178
+    #179
+    #181
+    #189
+    #190
+    #191
+    #192
+    #193
+    #194
+    #197
+    #204
+    #208
+    #212
+    #216
+    #220
+    #232
+    #240
+    #242
+    #243
+    #269
+    #282
+    #345
+    #374
+    #375
+    #441
+oledlg.dll              1  (no such DLL yet)
+    OleUIInsertObjectW
+propsys.dll             2  (no such DLL yet)
+    PropVariantToDouble
+    PropVariantToStringWithDefault
+setupapi.dll            1
+    SetupDiGetDeviceRegistryPropertyW
+shcore.dll              1
+    #170
+shell32.dll             4 (4 delay-load only)
+    #51  [delay]
+    SHCreateShellItemArrayFromShellItem  [delay]
+    SHGetPropertyStoreForWindow  [delay]
+    SHGetSpecialFolderLocation  [delay]
+ucrtbase.dll          266  (no such DLL yet)
+    _Exit
+    ___lc_codepage_func
+    __acrt_iob_func
+    __daylight
+    __p___argc
+    __p___wargv
+    __p__commode
+    __setusermatherr
+    __stdio_common_vfprintf
+    __stdio_common_vsnprintf_s
+    __stdio_common_vsprintf
+    __stdio_common_vsprintf_s
+    __stdio_common_vsscanf
+    __stdio_common_vswprintf
+    __timezone
+    _access
+    _aligned_free
+    _aligned_malloc
+    _beginthreadex
+    _c_exit
+    _callnewh
+    _cexit
+    _close
+    _configthreadlocale
+    _configure_wide_argv
+    _control87
+    _crt_atexit
+    _ctime64
+    _difftime64
+    _dsign
+    _dup
+    _dup2
+    _dupenv_s
+    _endthreadex
+    _errno
+    _exit
+    _fdclass
+    _fdopen
+    _fdsign
+    _fileno
+    _fseeki64
+    _ftelli64
+    _ftime64
+    _get_initial_wide_environment
+    _get_osfhandle
+    _get_stream_buffer_pointers
+    _getpid
+    _gmtime64
+    _gmtime64_s
+    _hypotf
+    _initialize_onexit_table
+    _initialize_wide_environment
+    _initterm
+    _initterm_e
+    _invoke_watson
+    _isatty
+    _isnan
+    _itoa
+    _localtime64
+    _localtime64_s
+    _lock_file
+    _mkdir
+    _mkgmtime64
+    _mktime64
+    _msize
+    _putenv_s
+    _read
+    _register_onexit_function
+    _register_thread_local_exe_atexit_callback
+    _seh_filter_exe
+    _set_app_type
+    _set_fmode
+    _set_new_mode
+    _setmode
+    _stat64i32
+    _strdup
+    _stricmp
+    _strlwr
+    _strnicmp
+    _strtoui64
+    _time64
+    _tzset
+    _unlink
+    _unlock_file
+    _wassert
+    _wcsicmp
+    _wcslwr
+    _wcsnicmp
+    _wfopen
+    _wfopen_s
+    _wfullpath
+    _wgetenv
+    _wopen
+    _wputenv_s
+    _write
+    _wstat64i32
+    abort
+    abs
+    acos
+    acosf
+    acosh
+    acoshf
+    asin
+    asinf
+    asinh
+    asinhf
+    atan
+    atan2
+    atan2f
+    atanf
+    atanh
+    atanhf
+    atof
+    atoi
+    atol
+    bsearch
+    calloc
+    cbrt
+    cbrtf
+    ceil
+    ceilf
+    clock
+    cos
+    cosf
+    cosh
+    coshf
+    div
+    erf
+    erfc
+    erff
+    exit
+    exp
+    exp2
+    exp2f
+    expf
+    expm1
+    fabs
+    fclose
+    feclearexcept
+    fegetround
+    feof
+    ferror
+    fesetround
+    fetestexcept
+    fflush
+    fgetc
+    fgetpos
+    fgets
+    floor
+    floorf
+    fma
+    fmaxf
+    fminf
+    fmod
+    fmodf
+    fopen
+    fopen_s
+    fputc
+    fputs
+    fread
+    free
+    freopen
+    frexp
+    fseek
+    fsetpos
+    ftell
+    fwrite
+    getc
+    getenv
+    getenv_s
+    hypot
+    ilogb
+    ilogbf
+    isalnum
+    isalpha
+    islower
+    isprint
+    isspace
+    isupper
+    iswdigit
+    isxdigit
+    ldexp
+    llround
+    llroundf
+    localeconv
+    log
+    log10
+    log10f
+    log1p
+    log2
+    log2f
+    logf
+    lround
+    lroundf
+    malloc
+    modf
+    modff
+    nan
+    nearbyint
+    nextafter
+    nextafterf
+    pow
+    powf
+    putchar
+    puts
+    qsort
+    raise
+    rand
+    rand_s
+    realloc
+    remainder
+    remainderf
+    remove
+    rename
+    rint
+    round
+    roundf
+    scalbn
+    setlocale
+    setvbuf
+    signal
+    sin
+    sinf
+    sinh
+    sinhf
+    sqrt
+    sqrtf
+    srand
+    strcat
+    strcat_s
+    strcmp
+    strcpy
+    strcpy_s
+    strcspn
+    strerror
+    strerror_s
+    strftime
+    strlen
+    strncat
+    strncmp
+    strncpy
+    strncpy_s
+    strnlen
+    strpbrk
+    strspn
+    strtod
+    strtol
+    strtoul
+    strtoull
+    tan
+    tanf
+    tanh
+    tanhf
+    terminate
+    tolower
+    toupper
+    trunc
+    truncf
+    ungetc
+    wcscmp
+    wcscpy
+    wcscpy_s
+    wcslen
+    wcsncmp
+    wcsncpy
+    wcsnlen
+user32.dll             29
+    CloseGestureInfoHandle
+    DdeAbandonTransaction
+    DdeAccessData
+    DdeClientTransaction
+    DdeCmpStringHandles
+    DdeConnect
+    DdeCreateDataHandle
+    DdeCreateStringHandleW
+    DdeDisconnect
+    DdeFreeDataHandle
+    DdeFreeStringHandle
+    DdeGetLastError
+    DdeInitializeW
+    DdeNameService
+    DdePostAdvise
+    DdeQueryStringW
+    DdeReconnect
+    DdeUnaccessData
+    DdeUninitialize
+    DrawStateW
+    GetGestureInfo
+    GetKeyNameTextW
+    GetUpdatedClipboardFormats
+    IsMenu
+    LoadBitmapW
+    SetGestureConfig
+    VkKeyScanExW
+    VkKeyScanW
+    keybd_event
+usp10.dll               3  (no such DLL yet)
+    ScriptFreeCache
+    ScriptItemize
+    ScriptShape
+vcruntime140.dll       27  (no such DLL yet)
+    _CxxThrowException
+    __C_specific_handler
+    __CxxFrameHandler3
+    __RTDynamicCast
+    __RTtypeid
+    __current_exception
+    __current_exception_context
+    __intrinsic_setjmp
+    __std_exception_copy
+    __std_exception_destroy
+    __std_terminate
+    __std_type_info_compare
+    __std_type_info_hash
+    __std_type_info_name
+    _purecall
+    longjmp
+    memchr
+    memcmp
+    memcpy
+    memmove
+    memset
+    strchr
+    strrchr
+    strstr
+    wcschr
+    wcsrchr
+    wcsstr
+vcruntime140_1.dll      1  (no such DLL yet)
+    __CxxFrameHandler4
+wer.dll                 1  (no such DLL yet)
+    WerAddExcludedApplication
+winspool.drv            7  (no such DLL yet)
+    #203
+    ClosePrinter
+    DeviceCapabilitiesW
+    DocumentPropertiesW
+    EnumPrintersW
+    GetPrinterW
+    OpenPrinterW
+870 missing in 31 DLLs; 1 PE files scanned
+
+## resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/frame-forwarding.node
+advapi32.dll            1
+    ConvertSidToStringSidA
+msvcp140.dll           57  (no such DLL yet)
+    ??0?$basic_ios@DU?$char_traits@D@std@@@std@@IEAA@XZ
+    ??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
+    ??0?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAA@XZ
+    ??1?$basic_ios@DU?$char_traits@D@std@@@std@@UEAA@XZ
+    ??1?$basic_ostream@DU?$char_traits@D@std@@@std@@UEAA@XZ
+    ??1?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAA@XZ
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@I@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@K@Z
+    ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@P6AAEAVios_base@1@AEAV21@@Z@Z
+    ?_Lock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+    ?_Osfx@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAXXZ
+    ?_Pninc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAPEADXZ
+    ?_Throw_Cpp_error@std@@YAXH@Z
+    ?_Unlock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+    ?_Xinvalid_argument@std@@YAXPEBD@Z
+    ?_Xlength_error@std@@YAXPEBD@Z
+    ?_Xout_of_range@std@@YAXPEBD@Z
+    ?eback@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?egptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?epptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?fill@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBADXZ
+    ?flags@ios_base@std@@QEBAHXZ
+    ?flush@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@XZ
+    ?gbump@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXH@Z
+    ?good@ios_base@std@@QEBA_NXZ
+    ?gptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?imbue@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAXAEBVlocale@2@@Z
+    ?pbase@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?pptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+    ?rdbuf@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBAPEAV?$basic_streambuf@DU?$char_traits@D@std@@@2@XZ
+    ?setbuf@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAPEAV12@PEAD_J@Z
+    ?setf@ios_base@std@@QEAAHHH@Z
+    ?setg@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD00@Z
+    ?setp@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD00@Z
+    ?setp@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD0@Z
+    ?setstate@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAAXH_N@Z
+    ?showmanyc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JXZ
+    ?sputc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHD@Z
+    ?sputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAA_JPEBD_J@Z
+    ?sync@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+    ?tie@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBAPEAV?$basic_ostream@DU?$char_traits@D@std@@@2@XZ
+    ?uflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+    ?uncaught_exception@std@@YA_NXZ
+    ?width@ios_base@std@@QEAA_J_J@Z
+    ?width@ios_base@std@@QEBA_JXZ
+    ?xsgetn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEAD_J@Z
+    ?xsputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEBD_J@Z
+    _Cnd_broadcast
+    _Cnd_do_broadcast_at_thread_exit
+    _Cnd_signal
+    _Cnd_wait
+    _Mtx_lock
+    _Mtx_unlock
+    _Query_perf_counter
+    _Query_perf_frequency
+    _Thrd_id
+    _Thrd_join
+node.exe               43 (43 delay-load only)  (no such DLL yet)
+    napi_add_async_cleanup_hook  [delay]
+    napi_call_function  [delay]
+    napi_call_threadsafe_function  [delay]
+    napi_check_object_type_tag  [delay]
+    napi_close_handle_scope  [delay]
+    napi_create_buffer_copy  [delay]
+    napi_create_double  [delay]
+    napi_create_error  [delay]
+    napi_create_external  [delay]
+    napi_create_object  [delay]
+    napi_create_promise  [delay]
+    napi_create_reference  [delay]
+    napi_create_string_utf8  [delay]
+    napi_create_threadsafe_function  [delay]
+    napi_define_properties  [delay]
+    napi_delete_reference  [delay]
+    napi_get_and_clear_last_exception  [delay]
+    napi_get_boolean  [delay]
+    napi_get_buffer_info  [delay]
+    napi_get_cb_info  [delay]
+    napi_get_global  [delay]
+    napi_get_null  [delay]
+    napi_get_undefined  [delay]
+    napi_get_uv_event_loop  [delay]
+    napi_get_value_bool  [delay]
+    napi_get_value_double  [delay]
+    napi_get_value_external  [delay]
+    napi_get_value_string_utf8  [delay]
+    napi_is_buffer  [delay]
+    napi_is_exception_pending  [delay]
+    napi_open_handle_scope  [delay]
+    napi_reject_deferred  [delay]
+    napi_release_threadsafe_function  [delay]
+    napi_remove_async_cleanup_hook  [delay]
+    napi_resolve_deferred  [delay]
+    napi_set_named_property  [delay]
+    napi_throw_error  [delay]
+    napi_throw_type_error  [delay]
+    napi_type_tag_object  [delay]
+    napi_typeof  [delay]
+    uv_async_init  [delay]
+    uv_async_send  [delay]
+    uv_close  [delay]
+ucrtbase.dll           29  (no such DLL yet)
+    __acrt_iob_func
+    __stdio_common_vsprintf
+    _beginthreadex
+    _callnewh
+    _cexit
+    _configure_narrow_argv
+    _dclass
+    _errno
+    _execute_onexit_table
+    _initialize_narrow_environment
+    _initialize_onexit_table
+    _initterm
+    _initterm_e
+    _invoke_watson
+    _seh_filter_dll
+    _stricmp
+    floor
+    fputs
+    free
+    getenv
+    malloc
+    strcmp
+    strcpy
+    strlen
+    strncmp
+    strncpy
+    strnlen
+    strtoul
+    terminate
+vcruntime140.dll       13  (no such DLL yet)
+    _CxxThrowException
+    __C_specific_handler
+    __current_exception
+    __current_exception_context
+    __std_exception_copy
+    __std_exception_destroy
+    __std_terminate
+    __std_type_info_destroy_list
+    memchr
+    memcmp
+    memcpy
+    memmove
+    memset
+vcruntime140_1.dll      1  (no such DLL yet)
+    __CxxFrameHandler4
+144 missing in 6 DLLs; 1 PE files scanned

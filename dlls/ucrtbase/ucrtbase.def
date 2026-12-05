@@ -1,0 +1,292 @@
+; ucrtbase.dll - Universal CRT for programs that do not bring their own.
+; Most functions are msvcrt's (forwarders); ucrt.c has what only the UCRT exports.
+; SPDX-License-Identifier: LGPL-2.1-or-later
+LIBRARY ucrtbase.dll
+EXPORTS
+
+    ; ---- own (ucrt.c) ----
+    __acrt_iob_func
+    __stdio_common_vfprintf
+    __stdio_common_vfwprintf
+    __stdio_common_vsprintf
+    _beginthreadex
+    _endthreadex
+    _initialize_onexit_table
+    _register_onexit_function
+    _execute_onexit_table
+    _lock_file
+    _unlock_file
+    cosf
+    powf
+    roundf
+    fmaxf
+    fminf
+    mbrtowc
+    mbsrtowcs
+    wcrtomb
+    rand_s
+    strtoull
+    wcsnlen
+    wctype
+    __intrinsic_setjmp = msvcrt._setjmp
+
+    ; ---- msvcrt.dll ----
+    __dllonexit = msvcrt.__dllonexit
+    __getmainargs = msvcrt.__getmainargs
+    __p___argc = msvcrt.__p___argc
+    __p___argv = msvcrt.__p___argv
+    __p___wargv = msvcrt.__p___wargv
+    __p__commode = msvcrt.__p__commode
+    __p__environ = msvcrt.__p__environ
+    __p__fmode = msvcrt.__p__fmode
+    __p__wenviron = msvcrt.__p__wenviron
+    __set_app_type = msvcrt.__set_app_type
+    __setusermatherr = msvcrt.__setusermatherr
+    __wgetmainargs = msvcrt.__wgetmainargs
+    _amsg_exit = msvcrt._amsg_exit
+    _assert = msvcrt._assert
+    _c_exit = msvcrt._c_exit
+    _cexit = msvcrt._cexit
+    _exit = msvcrt._exit
+    _initterm = msvcrt._initterm
+    _initterm_e = msvcrt._initterm_e
+    _lock = msvcrt._lock
+    _onexit = msvcrt._onexit
+    _unlock = msvcrt._unlock
+    abort = msvcrt.abort
+    atexit = msvcrt.atexit
+    exit = msvcrt.exit
+    getenv = msvcrt.getenv
+    _wgetenv = msvcrt._wgetenv
+    raise = msvcrt.raise
+    signal = msvcrt.signal
+    _setjmp = msvcrt._setjmp
+    longjmp = msvcrt.longjmp
+    __doserrno = msvcrt.__doserrno
+    ___lc_codepage_func = msvcrt.___lc_codepage_func
+    ___mb_cur_max_func = msvcrt.___mb_cur_max_func
+    __pctype_func = msvcrt.__pctype_func
+    _errno = msvcrt._errno
+    localeconv = msvcrt.localeconv
+    setlocale = msvcrt.setlocale
+    _aligned_free = msvcrt._aligned_free
+    _aligned_malloc = msvcrt._aligned_malloc
+    _aligned_realloc = msvcrt._aligned_realloc
+    _msize = msvcrt._msize
+    _recalloc = msvcrt._recalloc
+    calloc = msvcrt.calloc
+    free = msvcrt.free
+    malloc = msvcrt.malloc
+    realloc = msvcrt.realloc
+    _strdup = msvcrt._strdup
+    _stricmp = msvcrt._stricmp
+    _strlwr = msvcrt._strlwr
+    _strnicmp = msvcrt._strnicmp
+    _strupr = msvcrt._strupr
+    memchr = msvcrt.memchr
+    memcmp = msvcrt.memcmp
+    memcpy = msvcrt.memcpy
+    memmove = msvcrt.memmove
+    memset = msvcrt.memset
+    strcat = msvcrt.strcat
+    strchr = msvcrt.strchr
+    strcmp = msvcrt.strcmp
+    strcoll = msvcrt.strcoll
+    strcpy = msvcrt.strcpy
+    strcspn = msvcrt.strcspn
+    strlen = msvcrt.strlen
+    strncat = msvcrt.strncat
+    strncmp = msvcrt.strncmp
+    strncpy = msvcrt.strncpy
+    strnlen = msvcrt.strnlen
+    strpbrk = msvcrt.strpbrk
+    strrchr = msvcrt.strrchr
+    strspn = msvcrt.strspn
+    strstr = msvcrt.strstr
+    strtok = msvcrt.strtok
+    _wcsdup = msvcrt._wcsdup
+    _wcsicmp = msvcrt._wcsicmp
+    _wcsnicmp = msvcrt._wcsnicmp
+    wcscat = msvcrt.wcscat
+    wcschr = msvcrt.wcschr
+    wcscmp = msvcrt.wcscmp
+    wcscpy = msvcrt.wcscpy
+    wcslen = msvcrt.wcslen
+    wcsncmp = msvcrt.wcsncmp
+    wcsncpy = msvcrt.wcsncpy
+    wcsrchr = msvcrt.wcsrchr
+    wcsstr = msvcrt.wcsstr
+    __isascii = msvcrt.__isascii
+    __toascii = msvcrt.__toascii
+    _isctype = msvcrt._isctype
+    isalnum = msvcrt.isalnum
+    isalpha = msvcrt.isalpha
+    iscntrl = msvcrt.iscntrl
+    isdigit = msvcrt.isdigit
+    isgraph = msvcrt.isgraph
+    islower = msvcrt.islower
+    isprint = msvcrt.isprint
+    ispunct = msvcrt.ispunct
+    isspace = msvcrt.isspace
+    isupper = msvcrt.isupper
+    iswalnum = msvcrt.iswalnum
+    iswalpha = msvcrt.iswalpha
+    iswctype = msvcrt.iswctype
+    iswdigit = msvcrt.iswdigit
+    iswlower = msvcrt.iswlower
+    iswspace = msvcrt.iswspace
+    iswupper = msvcrt.iswupper
+    iswxdigit = msvcrt.iswxdigit
+    isxdigit = msvcrt.isxdigit
+    tolower = msvcrt.tolower
+    toupper = msvcrt.toupper
+    towlower = msvcrt.towlower
+    towupper = msvcrt.towupper
+    _atoi64 = msvcrt._atoi64
+    _i64toa = msvcrt._i64toa
+    _itoa = msvcrt._itoa
+    _ltoa = msvcrt._ltoa
+    _strtoi64 = msvcrt._strtoi64
+    _strtoui64 = msvcrt._strtoui64
+    _ui64toa = msvcrt._ui64toa
+    _ultoa = msvcrt._ultoa
+    _wtoi = msvcrt._wtoi
+    atof = msvcrt.atof
+    atoi = msvcrt.atoi
+    atol = msvcrt.atol
+    strtod = msvcrt.strtod
+    strtol = msvcrt.strtol
+    strtoul = msvcrt.strtoul
+    wcstol = msvcrt.wcstol
+    wcstoul = msvcrt.wcstoul
+    __iob_func = msvcrt.__iob_func
+    _close = msvcrt._close
+    _fileno = msvcrt._fileno
+    _flushall = msvcrt._flushall
+    _fputchar = msvcrt._fputchar
+    _get_osfhandle = msvcrt._get_osfhandle
+    _isatty = msvcrt._isatty
+    _open_osfhandle = msvcrt._open_osfhandle
+    _read = msvcrt._read
+    _scprintf = msvcrt._scprintf
+    _setmode = msvcrt._setmode
+    _snprintf = msvcrt._snprintf
+    _vscprintf = msvcrt._vscprintf
+    _vsnprintf = msvcrt._vsnprintf
+    _write = msvcrt._write
+    clearerr = msvcrt.clearerr
+    fclose = msvcrt.fclose
+    feof = msvcrt.feof
+    ferror = msvcrt.ferror
+    fflush = msvcrt.fflush
+    fgetc = msvcrt.fgetc
+    fgets = msvcrt.fgets
+    fopen = msvcrt.fopen
+    fprintf = msvcrt.fprintf
+    fputc = msvcrt.fputc
+    fputs = msvcrt.fputs
+    fread = msvcrt.fread
+    fwrite = msvcrt.fwrite
+    getc = msvcrt.getc
+    getchar = msvcrt.getchar
+    perror = msvcrt.perror
+    printf = msvcrt.printf
+    putc = msvcrt.putc
+    putchar = msvcrt.putchar
+    puts = msvcrt.puts
+    setvbuf = msvcrt.setvbuf
+    sprintf = msvcrt.sprintf
+    strerror = msvcrt.strerror
+    ungetc = msvcrt.ungetc
+    vfprintf = msvcrt.vfprintf
+    vprintf = msvcrt.vprintf
+    vsprintf = msvcrt.vsprintf
+    _commit = msvcrt._commit
+    _creat = msvcrt._creat
+    _fdopen = msvcrt._fdopen
+    _fseeki64 = msvcrt._fseeki64
+    _ftelli64 = msvcrt._ftelli64
+    _lseek = msvcrt._lseek
+    _lseeki64 = msvcrt._lseeki64
+    _open = msvcrt._open
+    _tell = msvcrt._tell
+    _telli64 = msvcrt._telli64
+    fgetpos = msvcrt.fgetpos
+    freopen = msvcrt.freopen
+    fseek = msvcrt.fseek
+    fsetpos = msvcrt.fsetpos
+    ftell = msvcrt.ftell
+    rewind = msvcrt.rewind
+    setbuf = msvcrt.setbuf
+    _access = msvcrt._access
+    _chdir = msvcrt._chdir
+    _findclose = msvcrt._findclose
+    _findfirst = msvcrt._findfirst
+    _findfirst64 = msvcrt._findfirst64
+    _findfirsti64 = msvcrt._findfirsti64
+    _findnext = msvcrt._findnext
+    _findnext64 = msvcrt._findnext64
+    _findnexti64 = msvcrt._findnexti64
+    _fstat = msvcrt._fstat
+    _fstat64 = msvcrt._fstat64
+    _fstati64 = msvcrt._fstati64
+    _getcwd = msvcrt._getcwd
+    _getpid = msvcrt._getpid
+    _mkdir = msvcrt._mkdir
+    _putenv = msvcrt._putenv
+    _rmdir = msvcrt._rmdir
+    _stat = msvcrt._stat
+    _stat64 = msvcrt._stat64
+    _stati64 = msvcrt._stati64
+    _unlink = msvcrt._unlink
+    _wgetcwd = msvcrt._wgetcwd
+    _wstat64 = msvcrt._wstat64
+    remove = msvcrt.remove
+    rename = msvcrt.rename
+    _pclose = msvcrt._pclose
+    _popen = msvcrt._popen
+    _spawnv = msvcrt._spawnv
+    _spawnvp = msvcrt._spawnvp
+    system = msvcrt.system
+    _ctime64 = msvcrt._ctime64
+    _difftime64 = msvcrt._difftime64
+    _gmtime32 = msvcrt._gmtime32
+    _gmtime64 = msvcrt._gmtime64
+    _localtime32 = msvcrt._localtime32
+    _localtime64 = msvcrt._localtime64
+    _mkgmtime64 = msvcrt._mkgmtime64
+    _mktime32 = msvcrt._mktime32
+    _mktime64 = msvcrt._mktime64
+    _time32 = msvcrt._time32
+    _time64 = msvcrt._time64
+    asctime = msvcrt.asctime
+    clock = msvcrt.clock
+    ctime = msvcrt.ctime
+    difftime = msvcrt.difftime
+    gmtime = msvcrt.gmtime
+    localtime = msvcrt.localtime
+    mktime = msvcrt.mktime
+    strftime = msvcrt.strftime
+    time = msvcrt.time
+    _abs64 = msvcrt._abs64
+    abs = msvcrt.abs
+    bsearch = msvcrt.bsearch
+    div = msvcrt.div
+    labs = msvcrt.labs
+    ldiv = msvcrt.ldiv
+    qsort = msvcrt.qsort
+    rand = msvcrt.rand
+    srand = msvcrt.srand
+    _filelengthi64 = msvcrt._filelengthi64
+    _wfopen = msvcrt._wfopen
+    _wfopen_s = msvcrt._wfopen_s
+    fgetwc = msvcrt.fgetwc
+    fputwc = msvcrt.fputwc
+    fwprintf = msvcrt.fwprintf
+    getwc = msvcrt.getwc
+    putwc = msvcrt.putwc
+    strxfrm = msvcrt.strxfrm
+    ungetwc = msvcrt.ungetwc
+    wcscoll = msvcrt.wcscoll
+    wcsftime = msvcrt.wcsftime
+    wcsxfrm = msvcrt.wcsxfrm

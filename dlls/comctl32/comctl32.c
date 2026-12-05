@@ -140,3 +140,91 @@ EXPORT BOOL InitCommonControlsEx(const INITCOMMONCONTROLSEX *icc)
 {
     return icc && icc->dwSize == sizeof *icc;
 }
+
+/* ---- deepseek-harness fork: task dialogs ----
+ * Electron's dialog.showMessageBox goes through TaskDialogIndirect (delay
+ * loaded: a missing export kills the process). Like user32's MessageBox
+ * here, there is no dialog window yet: the text and buttons go to stderr and
+ * the answer is the default button. */
+
+IMPORT HANDLE GetStdHandle(DWORD);
+IMPORT BOOL   WriteFile(HANDLE, LPCVOID, DWORD, LPDWORD, LPVOID);
+
+#pragma pack(push, 1)
+typedef struct { int id; LPCWSTR text; } task_button;
+typedef struct {
+    UINT cbSize;
+    HWND hwndParent;
+    HANDLE hInstance;
+    int dwFlags, dwCommonButtons;
+    LPCWSTR pszWindowTitle;
+    LPCWSTR mainIcon;
+    LPCWSTR pszMainInstruction, pszContent;
+    UINT cButtons;
+    const task_button *pButtons;
+    int nDefaultButton;
+    UINT cRadioButtons;
+    const task_button *pRadioButtons;
+    int nDefaultRadioButton;
+    LPCWSTR pszVerificationText, pszExpandedInformation, pszExpandedControlText, pszCollapsedControlText;
+    LPCWSTR footerIcon;
+    LPCWSTR pszFooter;
+    void *pfCallback;
+    LONG_PTR lpCallbackData;
+    UINT cxWidth;
+} task_config;
+#pragma pack(pop)
+
+#define TDF_VERIFICATION_FLAG_CHECKED 0x0100
+
+static void td_out(const char *prefix, LPCWSTR s)
+{
+    char buf[2048];
+    DWORD w;
+    HANDLE err = GetStdHandle((DWORD)-12);
+    if (!s || (ULONG_PTR)s < 0x10000) return;            /* MAKEINTRESOURCE: no string table here */
+    int n = WideCharToMultiByte(65001, 0, s, -1, buf, sizeof buf, NULL, NULL);
+    if (n <= 1) return;
+    WriteFile(err, prefix, (DWORD)strlen(prefix), &w, NULL);
+    WriteFile(err, buf, (DWORD)(n - 1), &w, NULL);
+    WriteFile(err, "\n", 1, &w, NULL);
+}
+
+EXPORT HRESULT TaskDialogIndirect(const task_config *c, int *button, int *radio, BOOL *verified)
+{
+    static const struct { int flag, id; } common[] = {
+        { 0x01, 1 /* IDOK */ }, { 0x02, 6 /* IDYES */ }, { 0x04, 7 /* IDNO */ },
+        { 0x08, 2 /* IDCANCEL */ }, { 0x10, 4 /* IDRETRY */ }, { 0x20, 8 /* IDCLOSE */ },
+    };
+    if (!c || c->cbSize < sizeof *c) return E_INVALIDARG;
+    td_out("[TaskDialog] ", c->pszWindowTitle);
+    td_out("[TaskDialog]   ", c->pszMainInstruction);
+    td_out("[TaskDialog]   ", c->pszContent);
+    td_out("[TaskDialog]   ", c->pszExpandedInformation);
+    for (UINT i = 0; i < c->cButtons && c->pButtons; i++) td_out("[TaskDialog]   button: ", c->pButtons[i].text);
+    int id = c->nDefaultButton;
+    if (!id && c->cButtons && c->pButtons) id = c->pButtons[0].id;
+    for (size_t i = 0; !id && i < sizeof common / sizeof *common; i++)
+        if (c->dwCommonButtons & common[i].flag) id = common[i].id;
+    if (!id) id = 1;
+    if (button) *button = id;
+    if (radio) *radio = c->nDefaultRadioButton ? c->nDefaultRadioButton
+                      : (c->cRadioButtons && c->pRadioButtons ? c->pRadioButtons[0].id : 0);
+    if (verified) *verified = (c->dwFlags & TDF_VERIFICATION_FLAG_CHECKED) != 0;
+    return S_OK;
+}
+
+EXPORT HRESULT TaskDialog(HWND owner, HANDLE inst, LPCWSTR title, LPCWSTR instruction, LPCWSTR content,
+                          int buttons, LPCWSTR icon, int *button)
+{
+    task_config c = { 0 };
+    c.cbSize = sizeof c;
+    c.hwndParent = owner;
+    c.hInstance = inst;
+    c.dwCommonButtons = buttons;
+    c.pszWindowTitle = title;
+    c.mainIcon = icon;
+    c.pszMainInstruction = instruction;
+    c.pszContent = content;
+    return TaskDialogIndirect(&c, button, NULL, NULL);
+}

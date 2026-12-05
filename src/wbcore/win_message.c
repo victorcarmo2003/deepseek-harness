@@ -63,7 +63,7 @@ static int process_internal(queue *q, const entry *e, wb_msg *out)
         w->wr.bottom = w->wr.top + ch;
         if (w->surf) surface_resize(w, cw, ch);
         invalidate(w, NULL, 1);
-        fill_msg(out, w->hwnd, WM_SIZE, st ? 2 /* SIZE_MAXIMIZED */ : 0 /* SIZE_RESTORED */, pack_pt(cw, ch));
+        fill_msg(out, w->hwnd, WB_WM_CONFIGURED, st ? 2 /* SIZE_MAXIMIZED */ : 0 /* SIZE_RESTORED */, pack_pt(cw, ch));
         return 1;
     }
     if (e->internal == INT_FOCUS) {

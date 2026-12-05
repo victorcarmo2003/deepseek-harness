@@ -14,3 +14,7 @@ EXPORTS
     SymGetSymFromAddr64
     SymGetLineFromAddr64
     StackWalk64
+    MiniDumpWriteDump
+    SymGetSearchPathW
+    SymSetSearchPathW
+    UnDecorateSymbolName

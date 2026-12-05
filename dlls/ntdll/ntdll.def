@@ -117,6 +117,7 @@ EXPORTS
     VerSetConditionMask
 
     ; ---- strings / errors ----
+    RtlGetLastNtStatus
     RtlGetLastWin32Error
     RtlInitAnsiString
     RtlInitUnicodeString

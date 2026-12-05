@@ -19,6 +19,8 @@ typedef struct {
     ULONG          Flags;            /* WB_PROCESS_* */
     const HANDLE  *HandleList;       /* PROC_THREAD_ATTRIBUTE_HANDLE_LIST, NULL = every inheritable handle */
     SIZE_T         HandleCount;
+    const void    *RuntimeData;      /* STARTUPINFO lpReserved2 (the CRT's inherited fd table), NULL = none */
+    SIZE_T         RuntimeDataSize;  /* cbReserved2 */
 } WB_PROCESS_PARAMS;
 
 #define WB_PROCESS_SUSPENDED 0x1

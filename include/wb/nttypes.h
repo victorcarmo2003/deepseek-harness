@@ -233,6 +233,7 @@ _Static_assert(sizeof(RTL_CRITICAL_SECTION) == 40, "RTL_CRITICAL_SECTION");
 #define PARAMS_IMAGE_PATH_NAME   0x60
 #define PARAMS_COMMAND_LINE      0x70
 #define PARAMS_ENVIRONMENT       0x80
+#define PARAMS_RUNTIME_DATA      0xE0     /* UNICODE_STRING-shaped: Length = cbReserved2, Buffer = lpReserved2 */
 
 #ifdef __cplusplus
 }

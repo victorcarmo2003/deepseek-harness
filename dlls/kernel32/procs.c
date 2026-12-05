@@ -264,6 +264,10 @@ K32 BOOL CreateProcessW(LPCWSTR app, LPWSTR cmdline, LPSECURITY_ATTRIBUTES psa, 
         pp.StdOutput = *(HANDLE *)((uint8_t *)si + 0x58);
         pp.StdError  = *(HANDLE *)((uint8_t *)si + 0x60);
     }
+    if (si && *(WORD *)((uint8_t *)si + 0x42) && *(void **)((uint8_t *)si + 0x48)) {   /* cbReserved2, lpReserved2 */
+        pp.RuntimeData = *(void **)((uint8_t *)si + 0x48);
+        pp.RuntimeDataSize = *(WORD *)((uint8_t *)si + 0x42);
+    }
     if (flags & CREATE_SUSPENDED) pp.Flags |= WB_PROCESS_SUSPENDED;
     if (inherit) {
         pp.Flags |= WB_PROCESS_INHERIT;

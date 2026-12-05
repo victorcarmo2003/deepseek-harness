@@ -767,3 +767,29 @@ ADV BOOL LookupAccountSidA(LPCSTR system, void *sid, LPSTR name, LPDWORD name_le
     *domain_len = (DWORD)da - 1;
     return TRUE;
 }
+
+/* deepseek-harness fork: the ANSI form (Node's libuv uses it for pipe ACLs).
+ * The structs differ only in ptstrName's type; names become UTF-16 copies. */
+ADV DWORD SetEntriesInAclA(ULONG n, EXPLICIT_ACCESS_W *entries, ACL *old, ACL **out)
+{
+    if (n && !entries) return ERROR_INVALID_PARAMETER;
+    EXPLICIT_ACCESS_W *w = n ? LocalAlloc(0, n * sizeof *w) : NULL;
+    if (n && !w) return ERROR_NOT_ENOUGH_MEMORY;
+    DWORD err = ERROR_SUCCESS;
+    for (ULONG i = 0; i < n; i++) {
+        w[i] = entries[i];
+        if (entries[i].Trustee.TrusteeForm == TRUSTEE_IS_NAME && entries[i].Trustee.ptstrName) {
+            const char *a = (const char *)entries[i].Trustee.ptstrName;
+            int len = MultiByteToWideChar(0, 0, a, -1, NULL, 0);
+            WCHAR *name = len > 0 ? LocalAlloc(0, len * sizeof(WCHAR)) : NULL;
+            if (!name) { err = ERROR_NOT_ENOUGH_MEMORY; n = i; break; }
+            MultiByteToWideChar(0, 0, a, -1, name, len);
+            w[i].Trustee.ptstrName = name;
+        }
+    }
+    if (!err) err = SetEntriesInAclW(n, w, old, out);
+    for (ULONG i = 0; i < n; i++)
+        if (w[i].Trustee.ptstrName != entries[i].Trustee.ptstrName) LocalFree(w[i].Trustee.ptstrName);
+    LocalFree(w);
+    return err;
+}

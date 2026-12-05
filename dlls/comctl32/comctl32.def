@@ -7,3 +7,5 @@ EXPORTS
     RemoveWindowSubclass    @412
     DefSubclassProc         @413
     InitCommonControlsEx
+    TaskDialog              @344
+    TaskDialogIndirect      @345

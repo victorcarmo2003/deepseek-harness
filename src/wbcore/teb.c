@@ -163,6 +163,15 @@ int wb_peb_init(void *image_base, int argc, char **argv)
             if (!hit) wb_trace = 0;
         }
         if (wb_startup->cwd[0]) put_wstr(&pool, PARAMS_CURRENT_DIRECTORY, wb_startup->cwd);
+        /* lpReserved2 of the creator's STARTUPINFO: the CRT's inherited fd table
+         * (libuv passes the IPC pipe of Node/Electron children through it) */
+        if (wb_startup->runtime_bytes && wb_startup->runtime_bytes < PARAMS_SIZE - pool) {
+            memcpy(the_params + pool, wb_startup->runtime, wb_startup->runtime_bytes);
+            UNICODE_STRING *rd = (UNICODE_STRING *)(the_params + PARAMS_RUNTIME_DATA);
+            rd->Length = rd->MaximumLength = (USHORT)wb_startup->runtime_bytes;
+            rd->Buffer = (WCHAR *)(the_params + pool);
+            pool = (pool + wb_startup->runtime_bytes + 7) & ~(size_t)7;
+        }
     } else {
         size_t o = (size_t)snprintf(buf, sizeof buf, "\"%s\"", dos);
         for (int i = 1; i < argc && o < sizeof buf; i++) {
@@ -216,6 +225,23 @@ int wb_peb_init(void *image_base, int argc, char **argv)
         HANDLE h;
         if (NT_SUCCESS(wb_file_from_fd(fd, 0, &h)))
             PUT64(the_params, off[fd], h);
+    }
+    /* The CRT fd table a parent passed in lpReserved2 (int count, BYTE
+     * flags[count], HANDLE h[count], unaligned) holds the parent's handles
+     * for fds 0-2. Here a child's stdio arrives as Linux fds 0-2 and gets new
+     * handles above, so point those entries at them, or the child's CRT
+     * (libuv: node's stdout and IPC pipes) writes to handles it lacks. */
+    UNICODE_STRING *rd = (UNICODE_STRING *)(the_params + PARAMS_RUNTIME_DATA);
+    if (rd->Buffer && rd->Length >= sizeof(int)) {
+        uint8_t *t = (uint8_t *)rd->Buffer;
+        int count;
+        memcpy(&count, t, sizeof count);
+        if (count > 0 && (size_t)rd->Length >= sizeof(int) + (size_t)count * 9) {
+            for (int fd = 0; fd < 3 && fd < count; fd++) {
+                uint64_t h = *(uint64_t *)(the_params + off[fd]);
+                if (h) memcpy(t + sizeof(int) + count + fd * 8, &h, 8);
+            }
+        }
     }
     *(uint32_t *)(the_params + 0) = PARAMS_SIZE; /* MaximumLength */
     *(uint32_t *)(the_params + 4) = PARAMS_SIZE; /* Length */

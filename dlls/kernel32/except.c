@@ -66,6 +66,11 @@ K32 void GetStartupInfoA(STARTUPINFOA *si)
     si->hStdInput  = *(HANDLE *)(k32_params() + PARAMS_STANDARD_INPUT);
     si->hStdOutput = *(HANDLE *)(k32_params() + PARAMS_STANDARD_OUTPUT);
     si->hStdError  = *(HANDLE *)(k32_params() + PARAMS_STANDARD_ERROR);
+    const UNICODE_STRING *rd = (const UNICODE_STRING *)(k32_params() + PARAMS_RUNTIME_DATA);
+    if (rd->Length && rd->Buffer) {                   /* the creator's lpReserved2 */
+        si->cbReserved2 = rd->Length;
+        si->lpReserved2 = (BYTE *)rd->Buffer;
+    }
 }
 
 K32 void GetStartupInfoW(STARTUPINFOA *si) { GetStartupInfoA(si); }   /* same layout, no strings filled */

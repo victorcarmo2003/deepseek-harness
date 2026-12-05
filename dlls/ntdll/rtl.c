@@ -160,8 +160,13 @@ NTSTATUS RtlUnicodeToUTF8N(char *dst, ULONG dst_bytes, PULONG result_bytes, cons
 ULONG RtlGetLastWin32Error(void)       { return *(volatile uint32_t *)(nt_teb() + 0x68); }
 void  RtlSetLastWin32Error(ULONG err)  { *(volatile uint32_t *)(nt_teb() + 0x68) = err; }
 
+/* TEB->LastStatusValue (x64 0x1250): RtlNtStatusToDosError keeps the last
+ * status it translated there, as on Windows; Chromium reads it back. */
+NTSTATUS RtlGetLastNtStatus(void) { return *(volatile int32_t *)(nt_teb() + 0x1250); }
+
 ULONG RtlNtStatusToDosError(NTSTATUS st)
 {
+    *(volatile int32_t *)(nt_teb() + 0x1250) = st;
     static const struct { uint32_t status; uint16_t err; } map[] = {
         { 0x00000000, 0 },    /* SUCCESS */
         { 0x00000102, 1460 }, /* TIMEOUT -> ERROR_TIMEOUT */
@@ -258,6 +263,9 @@ ULONG RtlNtStatusToDosError(NTSTATUS st)
     };
     for (size_t i = 0; i < sizeof map / sizeof *map; i++)
         if (map[i].status == (uint32_t)st) return map[i].err;
+    /* FACILITY_NTWIN32 (any severity): a Win32 error carried as a status;
+     * libuv stores its errors this way (NTSTATUS_FROM_WIN32, 0x8007xxxx) */
+    if (((uint32_t)st & 0x0FFF0000u) == 0x00070000u) return (ULONG)st & 0xFFFF;
     if (((uint32_t)st & 0xFFFF0000u) == 0xE0570000u) return (ULONG)st & 0xFFFF;  /* WB_STATUS_WSA: a Winsock error as is */
     return 317; /* ERROR_MR_MID_NOT_FOUND, what Windows returns for unknown codes */
 }
