@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepSeek Harness on Linux</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46em;margin:3em auto;padding:0 1em}pre{background:#f3f3f3;padding:.8em;overflow:auto}code{background:#f3f3f3;padding:0 .2em}</style>
+<h1>DeepSeek Harness on Linux</h1>
+<p>The DeepSeek Harness desktop app, which DeepSeek only ships for Windows, on Arch Linux and derivatives (CachyOS, EndeavourOS, Manjaro...), x86_64, in a Wayland session. It runs on <a href="https://github.com/victorcarmo2003/winbridge">WinBridge</a>, a Windows compatibility layer written from scratch (not Wine or Proton).</p>
+<p>First add the repository:</p>
+<pre>curl -fsSL https://victorcarmo2003.github.io/deepseek-harness/install.sh | sh</pre>
+<p>Then install:</p>
+<pre>sudo pacman -S deepseek-harness</pre>
+<p><code>yay</code> and <code>paru</code> work the same, and it updates with the rest of the system (<code>sudo pacman -Syu</code>). Open <b>DeepSeek Harness</b> from the applications menu, or run <code>deepseek-harness</code>.</p>
+<p>On the first start the app is downloaded from DeepSeek's own servers (about 300 MB), and a newer version is downloaded before each start. No DeepSeek file is hosted here and the app is never modified. Not affiliated with DeepSeek.</p>
+<p>Other distributions, the script and the source: <a href="https://github.com/victorcarmo2003/deepseek-harness">github.com/victorcarmo2003/deepseek-harness</a></p>
