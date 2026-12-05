@@ -241,6 +241,8 @@ $(MSVCRT): $(MSVCRT_OBJS) dlls/msvcrt/msvcrt.def $(LIB)/libkernel32.a $(LIB)/lib
 	@mkdir -p $(dir $@)
 	$(MINGW) $(PE_DLL_LDFLAGS) -Wl,--out-implib,$(LIB)/libmsvcrt.a -o $@ $(MSVCRT_OBJS) \
 		dlls/msvcrt/msvcrt.def $(LIB)/libkernel32.a $(LIB)/libntdll.a
+# the import library comes out of the same link (ucrtbase links against it)
+$(LIB)/libmsvcrt.a: $(MSVCRT)
 
 # ---- advapi32.dll
 $(BUILD)/pe/advapi32/%.o: dlls/advapi32/%.c $(GEN)/.stamp
