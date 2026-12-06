@@ -77,7 +77,7 @@ WB_PREFIX=~/.local/share/deepseek-harness/prefix build/winbridge \
 | resize | o `configure` do compositor gera `WM_WINDOWPOSCHANGED` (antes só `WM_SIZE`, que o Chromium ignora: o conteúdo ficava no tamanho antigo) |
 | diagnóstico | `WB_TRACE_FILE=<caminho>`: o trace de cada processo vai para `<caminho>.<pid>`, fora do stderr (que o pai pode estar lendo como pipe) |
 | CPU parada em 300–700 % | (1) `recv` de 0 bytes (a libuv faz um por leitura TCP, como sonda) terminava na hora e o loop do backend girava: agora espera dado ou fim, como no Windows; (2) o Chromium põe o `ROOT` de vários lugares numa coleção, que aqui é o mesmo store repetido, e a enumeração voltava ao começo para sempre (3 threads do ThreadPool a 100 %): cada store da coleção é enumerado uma vez |
-| plugins ("Adicionar plug-in") | o app instala com o pnpm (rodando no próprio exe, `ELECTRON_RUN_AS_NODE`), que no Windows liga pastas com junctions: symlinks, junctions e hard links passam a existir (`docs/filesystem.md`); `FileDispositionInformationEx` recusa pasta cheia (o `fs.rmSync` recursivo, `std::filesystem::remove_all`, não apagava nada); o `FindFirstFile` dá a tag de reparse (sem ela o `remove_all` entrava nos links e apagava o alvo); `RtlCaptureStackBackTrace` não sai da pilha da thread (o Chromium captura backtraces ao sair e, num frame JIT sem unwind, lia lixo e morria com "stack overflow in Windows code") |
+| plugins ("Adicionar plug-in") | o app instala com o pnpm (rodando no próprio exe, `ELECTRON_RUN_AS_NODE`), que no Windows liga pastas com junctions: symlinks, junctions e hard links passam a existir (`docs/filesystem.md`); `FileDispositionInformationEx` recusa pasta cheia (o `fs.rmSync` recursivo, `std::filesystem::remove_all`, não apagava nada); o `FindFirstFile` dá a tag de reparse (sem ela o `remove_all` entrava nos links e apagava o alvo); `RtlCaptureStackBackTrace` não sai da pilha da thread (o Chromium captura backtraces ao sair e, num frame JIT sem unwind, lia lixo e morria com "stack overflow in Windows code"). Plugins por link do GitHub (`https://github.com/<dono>/<repo>`): o pnpm chama o `git`, e o prefixo tem `system32\git.exe` ligado ao git do Linux, que roda como programa do host (`docs/processes.md`) |
 
 Ainda aparecem, sem bloquear: `fs.watch` de diretório dá `EISDIR` (hot reload
 de plugins), `dxil.dll` sem algumas funções do UCRT (só D3D12/WebGPU), `mf.dll`
@@ -87,5 +87,5 @@ a pasta Documentos ao `powershell.exe`, que não existe aqui; escolher a pasta �
 funciona. O PowerShell também é usado para extrair ícones de programas e conferir a
 assinatura de atualizações.
 
-Testado: login (conta DeepSeek), instalar e ativar um plugin (`dshmarket`, do npm).
+Testado: login (conta DeepSeek), instalar e ativar plugins do npm (`dshmarket`, `billion-context`) e de um repositório do GitHub (com o pnpm do app).
 Não testado ainda: chat, terminal do agente (ConPTY).

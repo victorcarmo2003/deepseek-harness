@@ -1,0 +1,14 @@
+host_exec: Linux programs from Windows ones
+PASS  link printf.exe -> Z:\usr\bin\printf
+PASS  link pwd.exe -> Z:\usr\bin\pwd
+PASS  link false.exe -> Z:\usr\bin\false
+  printf said: [one][two words][say "hi"][a\\b]
+PASS  arguments split as MSVC does, output on the pipe
+PASS  a C:\ argument arrives as a Unix path
+PASS  the value of --opt=C:\... too
+PASS  other arguments unchanged
+PASS  current directory given to CreateProcess
+PASS  exit status is the exit code
+PASS  missing directory -> ERROR_DIRECTORY
+PASS  cleanup
+host_exec: all checks passed

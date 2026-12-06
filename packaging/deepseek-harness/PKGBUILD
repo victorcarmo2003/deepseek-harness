@@ -1,7 +1,7 @@
 # Maintainer: H4K0R <https://github.com/victorcarmo2003>
 
 pkgname=deepseek-harness
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="DeepSeek Harness (Windows) on Linux through WinBridge; downloads the app from DeepSeek"
 arch=(x86_64)
@@ -26,6 +26,7 @@ optdepends=(
     'libpulse: sound'
     'libnotify: download notifications'
     'imagemagick: icon in every size (otherwise one 512 px icon)'
+    'git: plugins installed from a GitHub repository link'
 )
 options=(!lto !debug !strip)
 source=("$pkgname::git+$url.git#tag=v$pkgver")

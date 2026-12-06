@@ -12,6 +12,7 @@
  * A reaper thread per child collects the exit code and signals the
  * process (and its main thread) object.
  *
+ * An ELF image is a Linux program and runs as itself (create_host_process).
  * Inheritable handles go along with bInheritHandles (inherit.c).
  * Not yet: OpenProcess by pid, job objects.
  *
@@ -21,7 +22,9 @@
 #include "wbcore.h"
 #include "loader/image.h"
 #include "wb/procinfo.h"
+#include "wb/fileinfo.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -33,6 +36,7 @@
 #include <sys/mman.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/uio.h>
 #include <sys/wait.h>
@@ -190,6 +194,244 @@ static int write_all(int fd, const void *p, size_t n)
     return 0;
 }
 
+/* the process and thread objects of a forked child, its reaper, the handles */
+static NTSTATUS finish_child(pid_t pid, int status_rd, int resume_wr, int ctl_rd, int suspended,
+                             PHANDLE ProcessHandle, PHANDLE ThreadHandle, PVOID ClientId)
+{
+    NTSTATUS st;
+    wb_object *p = wb_obj_new(WB_OBJ_PROCESS);
+    wb_object *t = wb_obj_new(WB_OBJ_THREAD);
+    if (!p || !t) { kill(pid, SIGKILL); return STATUS_NO_MEMORY; }
+    p->u.process.pid = pid;
+    p->u.process.status_fd = status_rd;
+    p->u.process.resume_fd = resume_wr;
+    p->u.process.ctl_fd = ctl_rd;
+    t->u.thread.remote = p;
+    wb_obj_ref(p);                                    /* the thread object keeps the process */
+    t->u.thread.tid = (uint32_t)pid;
+    t->u.thread.started = 1;
+    t->u.thread.suspend_count = suspended ? 1 : 0;
+
+    wb_job_on_child(p, 0);
+    wb_obj_ref(p);                                    /* for the reaper */
+    pthread_t th;
+    pthread_attr_t a;
+    pthread_attr_init(&a);
+    pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&a, 64 * 1024);
+    if (pthread_create(&th, &a, reaper, p) != 0) wb_obj_release(p);
+    pthread_attr_destroy(&a);
+
+    HANDLE hp, ht = NULL;
+    st = wb_handle_alloc(p, &hp);
+    if (NT_SUCCESS(st) && ThreadHandle) st = wb_handle_alloc(t, &ht);
+    wb_obj_release(p);
+    wb_obj_release(t);
+    if (!NT_SUCCESS(st)) return st;
+    *ProcessHandle = hp;
+    if (ThreadHandle) *ThreadHandle = ht;
+    if (ClientId) {
+        CLIENT_ID *cid = ClientId;
+        cid->UniqueProcess = (HANDLE)(uintptr_t)pid;
+        cid->UniqueThread = (HANDLE)(uintptr_t)pid;
+    }
+    return STATUS_SUCCESS;
+}
+
+/* ------------------------------------------------------------------ */
+/* Linux programs started by Windows ones                              */
+/*
+ * An image that is an ELF file (C:\windows\system32\git.exe is a link to
+ * the host's git, prefix.c) runs as itself: no winbridge, the std handles
+ * as fds 0/1/2, the command line split with the MSVC rules, arguments and
+ * the directory that are Windows paths turned into Unix ones. It sees the
+ * host's environment plus the GIT_* variables of the Windows block. Its
+ * exit code is its exit status (8 bits).
+ */
+
+/* one argument of a command line (MSVC rules); NULL at the end */
+static const WCHAR *next_arg(const WCHAR *s, const WCHAR *end, WCHAR *out, size_t *len)
+{
+    while (s < end && (*s == ' ' || *s == '\t')) s++;
+    if (s >= end || !*s) return NULL;
+    size_t n = 0;
+    int quoted = 0;
+    while (s < end && *s && (quoted || (*s != ' ' && *s != '\t'))) {
+        size_t bs = 0;
+        while (s < end && *s == '\\') { bs++; s++; }
+        if (s < end && *s == '"') {
+            for (size_t i = 0; i < bs / 2; i++) out[n++] = '\\';
+            if (bs % 2) { out[n++] = '"'; s++; }
+            else if (quoted && s + 1 < end && s[1] == '"') { out[n++] = '"'; s += 2; }
+            else { quoted = !quoted; s++; }
+        } else {
+            for (size_t i = 0; i < bs; i++) out[n++] = '\\';
+            if (s < end && *s && (quoted || (*s != ' ' && *s != '\t'))) out[n++] = *s++;
+        }
+    }
+    *len = n;
+    return s;
+}
+
+/* "C:\x", "C:/x", "\\?\C:\x" -> the Unix path; anything else unchanged */
+static char *host_arg(const char *a)
+{
+    const char *p = a;
+    if (!strncmp(p, "\\\\?\\", 4)) p += 4;
+    if (!isalpha((unsigned char)p[0]) || p[1] != ':' || (p[2] != '\\' && p[2] != '/')) return strdup(a);
+    char nt[PATH_MAX];
+    if (snprintf(nt, sizeof nt, "\\??\\%s", p) >= (int)sizeof nt) return strdup(a);
+    for (char *q = nt + 4; *q; q++) if (*q == '/') *q = '\\';
+    WCHAR w[PATH_MAX];
+    int wn = wb_utf8_to_utf16(nt, w, PATH_MAX);
+    if (wn < 0) return strdup(a);
+    UNICODE_STRING us = { (USHORT)(wn * 2), (USHORT)(wn * 2), w };
+    OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, &us, OBJ_CASE_INSENSITIVE, NULL, NULL };
+    char ux[PATH_MAX];
+    if (!NT_SUCCESS(wb_nt_path_to_unix(&oa, ux, sizeof ux))) return strdup(a);
+    size_t l = strlen(ux);                           /* "C:\dir\" stays a directory */
+    if (l > 1 && (p[strlen(p) - 1] == '\\' || p[strlen(p) - 1] == '/') && ux[l - 1] != '/') strcat(ux, "/");
+    return strdup(ux);
+}
+
+/* "--opt=C:\x" translates the value */
+static char *host_arg_opt(const char *a)
+{
+    const char *eq = a[0] == '-' ? strchr(a, '=') : NULL;
+    if (!eq) return host_arg(a);
+    char *v = host_arg(eq + 1);
+    if (!v) return NULL;
+    size_t n = (size_t)(eq + 1 - a), l = strlen(v);
+    char *r = malloc(n + l + 1);
+    if (r) { memcpy(r, a, n); memcpy(r + n, v, l + 1); }
+    free(v);
+    return r;
+}
+
+static void free_strv(char **v)
+{
+    if (!v) return;
+    for (size_t i = 0; v[i]; i++) free(v[i]);
+    free(v);
+}
+
+static int is_elf(const char *path)
+{
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    char m[4];
+    int r = read(fd, m, 4) == 4 && !memcmp(m, "\177ELF", 4);
+    close(fd);
+    return r;
+}
+
+static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe,
+                                    PHANDLE ProcessHandle, PHANDLE ThreadHandle, PVOID ClientId)
+{
+    char real[PATH_MAX];
+    if (!realpath(exe, real)) return wb_errno_to_status(errno);
+    if (access(real, X_OK)) return STATUS_ACCESS_DENIED;
+
+    /* argv: the program's own name, then the command line after the first argument */
+    const WCHAR *cl = pp->CommandLine.Buffer, *end = cl ? cl + pp->CommandLine.Length / 2 : NULL;
+    size_t cap = 16, n = 0;
+    char **argv = calloc(cap, sizeof *argv);
+    WCHAR *buf = cl ? malloc((pp->CommandLine.Length / 2 + 1) * sizeof(WCHAR)) : NULL;
+    if (!argv || (cl && !buf)) { free(argv); free(buf); return STATUS_NO_MEMORY; }
+    const char *base = strrchr(real, '/');
+    argv[n++] = strdup(base ? base + 1 : real);
+    size_t len;
+    int first = 1;
+    for (const WCHAR *s = cl; s && (s = next_arg(s, end, buf, &len)); first = 0) {
+        if (first) continue;
+        char u[PATH_MAX * 2];
+        if (wb_utf16_to_utf8(buf, len, u, sizeof u) < 0) u[0] = 0;
+        if (n + 2 > cap) {
+            char **g = realloc(argv, (cap *= 2) * sizeof *argv);
+            if (!g) { free_strv(argv); free(buf); return STATUS_NO_MEMORY; }
+            argv = g;
+        }
+        argv[n++] = host_arg_opt(u);
+        argv[n] = NULL;
+    }
+    argv[n] = NULL;
+    free(buf);
+
+    /* the directory */
+    char cwd[PATH_MAX] = "";
+    if (pp->CurrentDirectory.Buffer && pp->CurrentDirectory.Length) {
+        char d[PATH_MAX];
+        if (wb_utf16_to_utf8(pp->CurrentDirectory.Buffer, pp->CurrentDirectory.Length / 2, d, sizeof d) >= 0) {
+            char *u = host_arg(d);
+            if (u && u[0] == '/') snprintf(cwd, sizeof cwd, "%s", u);
+            free(u);
+        }
+        struct stat cs;                                /* CreateProcess fails with ERROR_DIRECTORY */
+        if (cwd[0] && (stat(cwd, &cs) || !S_ISDIR(cs.st_mode))) { free_strv(argv); return STATUS_NOT_A_DIRECTORY; }
+    }
+
+    /* the host's environment, then GIT_* from the Windows block */
+    extern char **environ;
+    size_t ne = 0, nw = 0;
+    while (environ[ne]) ne++;
+    const WCHAR *env = pp->Environment;
+    size_t envn = pp->Environment ? pp->EnvironmentSize / sizeof(WCHAR) : 0;
+    for (size_t i = 0; i < envn && env[i]; i++) { nw++; while (i < envn && env[i]) i++; }
+    char **envp = calloc(ne + nw + 1, sizeof *envp);
+    if (!envp) { free_strv(argv); return STATUS_NO_MEMORY; }
+    size_t k = 0;
+    for (size_t i = 0; i < ne; i++)
+        if (strncmp(environ[i], "WB_STARTUP_FD=", 14) && strncmp(environ[i], "WB_STATUS_FD=", 13) &&
+            strncmp(environ[i], "WB_RESUME_FD=", 13) && strncmp(environ[i], "WB_CTL_FD=", 10))
+            envp[k++] = strdup(environ[i]);
+    for (size_t i = 0; i < envn && env[i];) {
+        size_t s = i;
+        while (i < envn && env[i]) i++;
+        char v[PATH_MAX * 2];
+        if (i - s > 4 && env[s] == 'G' && env[s + 1] == 'I' && env[s + 2] == 'T' && env[s + 3] == '_' && wb_utf16_to_utf8(env + s, i - s, v, sizeof v) >= 0) {
+            char *eq = strchr(v, '=');
+            if (eq) {
+                char *val = host_arg(eq + 1);
+                size_t nl = (size_t)(eq - v);
+                for (size_t j = 0; j < k; j++)          /* replaces the host's own value */
+                    if (!strncmp(envp[j], v, nl + 1)) { free(envp[j]); envp[j] = envp[--k]; break; }
+                char *e = val ? malloc(nl + 2 + strlen(val)) : NULL;
+                if (e) { memcpy(e, v, nl + 1); strcpy(e + nl + 1, val); envp[k++] = e; }
+                free(val);
+            }
+        }
+        i++;
+    }
+    envp[k] = NULL;
+
+    int std_fd[3] = { handle_fd(pp->StdInput, 0), handle_fd(pp->StdOutput, 1), handle_fd(pp->StdError, 2) };
+    int status_pipe[2];                                /* never written: the reaper takes the exit status */
+    if (pipe2(status_pipe, O_CLOEXEC) < 0) { free_strv(argv); free_strv(envp); return wb_errno_to_status(errno); }
+    close(status_pipe[1]);
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        int s0 = fcntl(std_fd[0], F_DUPFD, 110), s1 = fcntl(std_fd[1], F_DUPFD, 110), s2 = fcntl(std_fd[2], F_DUPFD, 110);
+        dup2(s0, 0); dup2(s1, 1); dup2(s2, 2);
+        if (cwd[0] && chdir(cwd)) _exit(127);
+        sigset_t none;
+        sigemptyset(&none);
+        sigprocmask(SIG_SETMASK, &none, NULL);
+        execve(real, argv, envp);
+        _exit(127);
+    }
+    int err = errno;
+    if (pid > 0 && getenv("WB_DEBUG")) {
+        fprintf(stderr, "winbridge: process %d: host", (int)pid);
+        for (size_t i = 0; argv[i]; i++) fprintf(stderr, " %s", argv[i]);
+        fprintf(stderr, " (in %s)\n", cwd[0] ? cwd : ".");
+    }
+    free_strv(argv);
+    free_strv(envp);
+    if (pid < 0) { close(status_pipe[0]); return wb_errno_to_status(err); }
+    return finish_child(pid, status_pipe[0], -1, -1, 0, ProcessHandle, ThreadHandle, ClientId);
+}
+
 NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE ThreadHandle, PVOID ClientId)
 {
     const WB_PROCESS_PARAMS *pp = Parameters;
@@ -200,6 +442,7 @@ NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE T
     OBJECT_ATTRIBUTES oa = { sizeof oa, NULL, (PUNICODE_STRING)&pp->ImagePath, OBJ_CASE_INSENSITIVE, NULL, NULL };
     NTSTATUS st = wb_nt_path_to_unix(&oa, exe, sizeof exe);
     if (!NT_SUCCESS(st)) return st;
+    if (is_elf(exe)) return create_host_process(pp, exe, ProcessHandle, ThreadHandle, ClientId);
     int efd = open(exe, O_RDONLY | O_CLOEXEC);
     if (efd < 0) return wb_errno_to_status(errno);
     st = wb_image_validate(efd);
@@ -304,43 +547,8 @@ NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE T
         return wb_errno_to_status(errno);
     }
 
-    wb_object *p = wb_obj_new(WB_OBJ_PROCESS);
-    wb_object *t = wb_obj_new(WB_OBJ_THREAD);
-    if (!p || !t) { kill(pid, SIGKILL); return STATUS_NO_MEMORY; }
-    p->u.process.pid = pid;
-    p->u.process.status_fd = status_pipe[0];
-    p->u.process.resume_fd = suspended ? resume_pipe[1] : -1;
-    p->u.process.ctl_fd = ctl[0];
-    t->u.thread.remote = p;
-    wb_obj_ref(p);                                    /* the thread object keeps the process */
-    t->u.thread.tid = (uint32_t)pid;
-    t->u.thread.started = 1;
-    t->u.thread.suspend_count = suspended ? 1 : 0;
-
-    wb_job_on_child(p, 0);
-    wb_obj_ref(p);                                    /* for the reaper */
-    pthread_t th;
-    pthread_attr_t a;
-    pthread_attr_init(&a);
-    pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
-    pthread_attr_setstacksize(&a, 64 * 1024);
-    if (pthread_create(&th, &a, reaper, p) != 0) wb_obj_release(p);
-    pthread_attr_destroy(&a);
-
-    HANDLE hp, ht = NULL;
-    st = wb_handle_alloc(p, &hp);
-    if (NT_SUCCESS(st) && ThreadHandle) st = wb_handle_alloc(t, &ht);
-    wb_obj_release(p);
-    wb_obj_release(t);
-    if (!NT_SUCCESS(st)) return st;
-    *ProcessHandle = hp;
-    if (ThreadHandle) *ThreadHandle = ht;
-    if (ClientId) {
-        CLIENT_ID *cid = ClientId;
-        cid->UniqueProcess = (HANDLE)(uintptr_t)pid;
-        cid->UniqueThread = (HANDLE)(uintptr_t)pid;
-    }
-    return STATUS_SUCCESS;
+    return finish_child(pid, status_pipe[0], suspended ? resume_pipe[1] : -1, ctl[0], suspended,
+                        ProcessHandle, ThreadHandle, ClientId);
 }
 
 /* NtResumeThread on a child's main thread */

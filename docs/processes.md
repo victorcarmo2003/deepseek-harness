@@ -109,6 +109,19 @@ Ainda não suportados: `for /f`, o `^` além do próximo caractere, `start`, `as
 
 O `src/wbcore/job.c` guarda no job referências aos objetos de processo. `AssignProcessToJobObject` põe um processo; se é o atual, os filhos que ele cria depois entram no mesmo job sozinhos (`wb_job_on_child` no `NtWbCreateProcess`). Os limites (`Basic`, `Extended`, restrições de UI) são guardados e devolvidos; o único que age é `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: ao fechar o último handle, os membros vivos levam `SIGKILL`. `TerminateJobObject` mata todos com o código pedido; a contabilidade básica conta total, ativos e terminados (tempos ficam 0), e `JobObjectBasicProcessIdList` lista os pids vivos. Limites: o job vive só no processo que o criou (nome aceito mas não compartilhado pelo wbserver, `OpenJobObject` não acha), um filho num job não passa o job para os netos, e nada é postado na porta de completion associada. Teste: `job_basic`.
 
+## Programas do Linux (git)
+
+Uma imagem que é um arquivo ELF roda como ela mesma, sem `winbridge` (`create_host_process` em `src/wbcore/process.c`): o `NtWbCreateProcess` lê os 4 primeiros bytes do exe e, com `\x7fELF`, faz `fork` + `execve` do binário (o caminho real, depois dos links).
+
+- Os handles std viram os fds 0/1/2, como num filho Windows.
+- A linha de comando é dividida com as regras do MSVC (`CommandLineToArgvW`), e o `argv[0]` é o nome do binário.
+- Argumentos que são caminhos do Windows (`C:\x`, `C:/x`, `\\?\C:\x`, e o valor de `--opt=C:\x`) viram caminhos Unix pela tradução de sempre; o resto passa como está. O diretório de trabalho também; se ele não existe, o `CreateProcess` falha com `ERROR_DIRECTORY`, como no Windows.
+- O ambiente é o do host (`PATH`, `HOME`, certificados) mais as variáveis `GIT_*` do bloco do Windows (com o mesmo tratamento de caminhos).
+- O código de saída é o status de saída do processo (8 bits): o reaper não recebe nada pelo pipe de status e usa o `waitpid`.
+- A saída do programa não é traduzida: um `git rev-parse --show-toplevel` imprime um caminho Unix.
+
+O prefixo tem `C:\windows\system32\git.exe`, um link para o `git` achado no `PATH` do host (`src/wbcore/prefix.c`, refeito se ficar quebrado; um arquivo de verdade ali fica como está; `WB_NO_HOST_GIT=1` não cria). Com ele, o pnpm instala dependências de repositórios git (`https://github.com/<dono>/<repo>`): o resolvedor roda `git ls-remote`, e sem git ele travava. Teste: `host_exec` (links para `printf`, `pwd` e `false` do host).
+
 ## Ainda falta
 
 - Herança de threads, sockets, chaves de registro, portas de completion e timers; `OpenProcess` por PID; jobs com nome entre processos e mensagens de job na porta de completion. Objetos com nome, registro e named pipes já são compartilhados pelo wbserver ([ipc.md](ipc.md)).

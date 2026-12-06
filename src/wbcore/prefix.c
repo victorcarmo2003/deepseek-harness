@@ -8,6 +8,8 @@
  *
  * The prefix is $WB_PREFIX or ~/.local/share/winbridge/default and is
  * created on first use with the usual Windows folder layout.
+ * C:\windows\system32\git.exe is a link to the host's git
+ * (WB_NO_HOST_GIT=1: none).
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
@@ -59,6 +61,35 @@ static void ensure_link(const char *name, const char *target)
     if (lstat(p, &st) != 0 && symlink(target, p) != 0) { /* drive simply stays unmapped */ }
 }
 
+/* C:\windows\system32\<name>.exe -> the host's <name> from $PATH: a Linux
+ * program that Windows programs start (process.c runs ELF images as they
+ * are). Kept while it points somewhere; a real file there is left alone. */
+static void ensure_host_program(const char *name)
+{
+    char lnk[PATH_MAX + 64];
+    snprintf(lnk, sizeof lnk, "%s/drive_c/windows/system32/%s.exe", prefix, name);
+    struct stat st;
+    if (lstat(lnk, &st) == 0 && (!S_ISLNK(st.st_mode) || stat(lnk, &st) == 0)) return;
+    const char *path = getenv("PATH");
+    if (!path || !*path) path = "/usr/local/bin:/usr/bin:/bin";
+    for (const char *p = path; *p;) {
+        const char *e = strchr(p, ':');
+        size_t n = e ? (size_t)(e - p) : strlen(p);
+        char cand[PATH_MAX];
+        if (n && n < sizeof cand - 64 && p[0] == '/') {
+            snprintf(cand, sizeof cand, "%.*s/%s", (int)n, p, name);
+            if (strncmp(cand, prefix, strlen(prefix)) && access(cand, X_OK) == 0 &&
+                stat(cand, &st) == 0 && S_ISREG(st.st_mode)) {
+                unlink(lnk);                             /* a dangling link from an older host */
+                if (symlink(cand, lnk) != 0) { /* stays without it */ }
+                return;
+            }
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+}
+
 int wb_prefix_init(void)
 {
     const char *env = getenv("WB_PREFIX");
@@ -98,6 +129,8 @@ int wb_prefix_init(void)
         snprintf(rel, sizeof rel, "users/%s/%s", user_name, user_dirs[i]);
         ensure_dir(rel);
     }
+
+    if (!getenv("WB_NO_HOST_GIT")) ensure_host_program("git");
 
     snprintf(p, sizeof p, "%s/.version", prefix);
     FILE *f = fopen(p, "r");
