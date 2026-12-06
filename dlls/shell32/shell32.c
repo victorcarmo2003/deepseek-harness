@@ -1,7 +1,8 @@
 /* shell32.c - the shell pieces applications use without a shell: the
  * command line splitter, known folders (from the environment the prefix
  * sets up), a minimal path-only ITEMIDLIST, and refusals for what needs
- * a desktop shell (shell items, icons, dialogs). ShellExecute is exec.c.
+ * a desktop shell (icons, the old dialogs). ShellExecute is exec.c; the
+ * file dialogs and shell items are filedialog.c.
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
 #define WB_MINIDLL_MAIN
@@ -276,13 +277,8 @@ EXPORT HRESULT SHCreateItemFromIDList(PCIDLIST_ABSOLUTE pidl, REFIID iid, void *
     return E_NOTIMPL;
 }
 
-EXPORT HRESULT SHCreateItemFromParsingName(LPCWSTR path, void *ctx, REFIID iid, void **out)
-{
-    (void)path; (void)ctx; (void)iid;
-    if (out) *out = NULL;
-    return E_NOTIMPL;
-}
-
+/* the old folder browser stays refused; IFileOpenDialog with FOS_PICKFOLDERS
+ * (filedialog.c) is what current programs use, and it shows the host's chooser */
 EXPORT PIDLIST_ABSOLUTE SHBrowseForFolderW(void *info) { (void)info; return NULL; }
 
 /* 0x7C = DE_INVALIDFILES-style failure: nothing was done */

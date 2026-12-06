@@ -2,6 +2,8 @@
 LIBRARY shell32.dll
 EXPORTS
     CommandLineToArgvW
+    DllCanUnloadNow PRIVATE
+    DllGetClassObject PRIVATE
     ILFree
     SHBrowseForFolderW
     SHCreateItemFromIDList

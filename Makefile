@@ -69,7 +69,7 @@ TEST_EXES := $(BUILD)/tests/hello.exe $(BUILD)/tests/nt_basic.exe $(BUILD)/tests
              $(BUILD)/tests/audio_basic.exe $(BUILD)/tests/thread_ext.exe $(BUILD)/tests/inherit.exe \
              $(BUILD)/tests/shellexec.exe $(BUILD)/tests/exit_threads.exe $(BUILD)/tests/winhttp_basic.exe \
              $(BUILD)/tests/job_basic.exe $(BUILD)/tests/dwrite_basic.exe $(BUILD)/tests/tp_timer.exe $(BUILD)/tests/afd_poll.exe \
-             $(BUILD)/tests/host_exec.exe $(BUILD)/tests/msgwin.exe
+             $(BUILD)/tests/host_exec.exe $(BUILD)/tests/msgwin.exe $(BUILD)/tests/filedialog.exe
 TEST_DLLS := $(BUILD)/tests/ldr_dll.dll $(BUILD)/tests/ldr_dll2.dll $(BUILD)/tests/child.exe $(BUILD)/tests/gui_demo.exe \
              $(BUILD)/tests/gui_demo7b.exe $(BUILD)/tests/qt_core.exe $(BUILD)/tests/qt_hello.exe
 # Roblox Studio's own Qt/MSVC CRT (tests/qt_core.c, qt_hello.c): run only when an install is found
@@ -317,7 +317,7 @@ endif
 BASE_LIBS   := $(LIB)/libkernel32.a $(LIB)/libntdll.a
 $(foreach d,$(SIMPLE_DLLS),$(eval $(d)_LIBS := $(BASE_LIBS)))
 ole32_LIBS   := $(LIB)/libuser32.a $(LIB)/libadvapi32.a $(BASE_LIBS)
-shell32_LIBS := $(LIB)/libole32.a $(LIB)/libadvapi32.a $(BASE_LIBS)
+shell32_LIBS := $(LIB)/libole32.a $(LIB)/libuser32.a $(LIB)/libadvapi32.a $(BASE_LIBS)
 mswsock_LIBS  := $(LIB)/libws2_32.a $(BASE_LIBS)
 iphlpapi_LIBS := $(LIB)/libws2_32.a $(BASE_LIBS)
 crypt32_LIBS  := $(LIB)/libadvapi32.a $(BASE_LIBS)
@@ -533,6 +533,10 @@ $(BUILD)/tests/com_basic.exe: tests/com_basic.c $(COM_TEST_LIBS)
 	@mkdir -p $(dir $@)
 	$(MINGW) $(TEST_CFLAGS) -Wl,-e,start -o $@ $< $(COM_TEST_LIBS)
 
+$(BUILD)/tests/filedialog.exe: tests/filedialog.c $(LIB)/libshell32.a $(COM_TEST_LIBS)
+	@mkdir -p $(dir $@)
+	$(MINGW) $(TEST_CFLAGS) -Wl,-e,start -o $@ $< $(LIB)/libshell32.a $(COM_TEST_LIBS)
+
 AUDIO_TEST_LIBS := $(LIB)/libwinmm.a $(LIB)/libole32.a $(LIB)/libmsacm32.a $(LIB)/libkernel32.a
 $(BUILD)/tests/audio_basic.exe: tests/audio_basic.c $(AUDIO_TEST_LIBS)
 	@mkdir -p $(dir $@)
@@ -591,7 +595,7 @@ test: all
 		name=$$(basename $$t .exe); exp=tests/expected/$$name.out; \
 		for mode in normal relocated; do \
 			if [ $$mode = relocated ]; then env="WB_FORCE_RELOC=1"; else env=""; fi; \
-			env $$env WB_NO_DISPLAY=1 WB_PREFIX=$(abspath $(BUILD))/prefix WB_ENV_DXVK_LOG_LEVEL=none WB_ENV_WBTEST_PREFIX=$(abspath $(BUILD))/prefix WB_ENV_WBTEST_STUDIO="$(STUDIO_DIR)" \
+			env $$env WB_NO_DISPLAY=1 WB_PREFIX=$(abspath $(BUILD))/prefix WB_ENV_DXVK_LOG_LEVEL=none WB_ENV_WBTEST_PREFIX=$(abspath $(BUILD))/prefix WB_ENV_WBTEST_STUDIO="$(STUDIO_DIR)" WB_FILE_PICKER=$(abspath tests/fakepick.sh) \
 				./$(BUILD)/winbridge $$t > $(BUILD)/tests/$$name.$$mode.out; rc=$$?; \
 			res="exit=$$rc"; [ $$rc -eq 0 ] || fail=1; \
 			if [ -f $$exp ]; then \

@@ -1,0 +1,15 @@
+folder
+show 0x00000000
+  count 1
+  path C:\
+multi
+show 0x00000000
+  count 2
+  path Z:\
+  path Z:\tmp
+cancel
+show 0x800704C7
+parse C:\ 0x00000000
+  path C:\
+parse missing 0x80070002
+filedialog: done
