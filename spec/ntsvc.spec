@@ -175,3 +175,5 @@
 144 impl  NtQuerySection(HANDLE SectionHandle, ULONG SectionInformationClass, PVOID SectionInformation, SIZE_T SectionInformationLength, PSIZE_T ResultLength)
 145 stub  NtSuspendProcess(HANDLE ProcessHandle)
 146 stub  NtResumeProcess(HANDLE ProcessHandle)
+147 impl  NtUserFindMessageWindow(PVOID ClassName, PVOID Title, PHANDLE Window)
+148 impl  NtUserSendRemoteMessage(HANDLE Window, ULONG Msg, ULONG_PTR WParam, ULONG_PTR LParam, ULONG Timeout, PVOID Result)

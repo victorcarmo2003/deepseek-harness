@@ -80,6 +80,16 @@ typedef struct {
 static swin *swins;
 static size_t nswins, capswins;
 
+/* a message-only window with a name, and who owns it */
+typedef struct {
+    uint64_t hwnd;
+    uint32_t serial, pid, tid;
+    uint32_t len;
+    WCHAR    key[WBS_NAME_MAX];
+} snamed;
+static snamed *snames;
+static size_t nsnames, capsnames;
+
 static sobj *objs[WBS_MAX_OBJECTS];
 static uint32_t *gens;
 static int gens_fd = -1;
@@ -602,6 +612,7 @@ static void handle(client *c, const wbs_req *rq, int fd_in, const void *payload,
         do_take(c, rq, rs, fd_out);
         break;
     case WBS_WIN_SLOT: case WBS_WIN_PUBLISH: case WBS_WIN_REMOVE: case WBS_WIN_QUERY: case WBS_WIN_NOTIFY:
+    case WBS_WIN_NAME: case WBS_WIN_FIND: case WBS_WIN_OWNER:
         do_win(c, rq, fd_in, rs, fd_out);
         break;
     case WBS_PIPE_LISTEN:
@@ -637,8 +648,49 @@ static void drop_win(size_t i)
     swins[i] = swins[--nswins];
 }
 
+static void do_named(client *c, const wbs_req *rq, wbs_rsp *rs)
+{
+    uint32_t len = rq->name_len < WBS_NAME_MAX ? rq->name_len : WBS_NAME_MAX;
+    switch (rq->op) {
+    case WBS_WIN_NAME:
+        for (size_t i = 0; i < nsnames; i++)
+            if (snames[i].hwnd == (uint64_t)rq->a) {
+                if (snames[i].serial != c->serial) { rs->status = STATUS_ACCESS_DENIED; return; }
+                snames[i] = snames[--nsnames];
+                break;
+            }
+        if (!len) return;
+        if (nsnames == capsnames) {
+            size_t nc = capsnames ? capsnames * 2 : 16;
+            snamed *n = realloc(snames, nc * sizeof *n);
+            if (!n) { rs->status = STATUS_NO_MEMORY; return; }
+            snames = n;
+            capsnames = nc;
+        }
+        snames[nsnames] = (snamed){ (uint64_t)rq->a, c->serial, (uint32_t)rq->b, rq->tid, len, { 0 } };
+        memcpy(snames[nsnames].key, rq->name, len * sizeof(WCHAR));
+        nsnames++;
+        return;
+    case WBS_WIN_FIND:
+    case WBS_WIN_OWNER:
+        for (size_t i = 0; i < nsnames; i++) {
+            snamed *n = &snames[i];
+            if (rq->op == WBS_WIN_FIND ? n->len == len && !memcmp(n->key, rq->name, len * sizeof(WCHAR))
+                                       : n->hwnd == (uint64_t)rq->a) {
+                rs->value = (int64_t)n->hwnd;
+                rs->value2 = n->pid;
+                rs->index = (int32_t)n->tid;
+                return;
+            }
+        }
+        rs->status = rq->op == WBS_WIN_FIND ? STATUS_OBJECT_NAME_NOT_FOUND : STATUS_INVALID_HANDLE;
+        return;
+    }
+}
+
 static void do_win(client *c, const wbs_req *rq, int fd_in, wbs_rsp *rs, int *fd_out)
 {
+    if (rq->op == WBS_WIN_NAME || rq->op == WBS_WIN_FIND || rq->op == WBS_WIN_OWNER) { do_named(c, rq, rs); return; }
     swin *w = rq->op == WBS_WIN_SLOT ? NULL : find_win((uint64_t)rq->a);
     switch (rq->op) {
     case WBS_WIN_SLOT:
@@ -700,6 +752,7 @@ static void client_gone(size_t idx)
 {
     client *c = &clients[idx];
     for (size_t i = nswins; i-- > 0;) if (swins[i].serial == c->serial) drop_win(i);
+    for (size_t i = nsnames; i-- > 0;) if (snames[i].serial == c->serial) snames[i] = snames[--nsnames];
     if (c->notify_fd >= 0) close(c->notify_fd);
     for (int32_t i = 1; i < WBS_MAX_OBJECTS; i++) {
         sobj *o = objs[i];

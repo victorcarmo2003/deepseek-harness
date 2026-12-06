@@ -57,6 +57,10 @@ enum wbs_op {
     WBS_WIN_REMOVE,     /* a = HWND */
     WBS_WIN_QUERY,      /* a = HWND -> +fd = its pixels memfd; STATUS_INVALID_HANDLE if not published */
     WBS_WIN_NOTIFY,     /* +fd: register this client's eventfd; no fd: a = HWND -> +fd = its owner's eventfd */
+    /* message-only windows found by name (FindWindowEx(HWND_MESSAGE, ...)) */
+    WBS_WIN_NAME,       /* a = HWND, b = pid, tid, name = "<CLASS>\n<title>" (empty: forget it) */
+    WBS_WIN_FIND,       /* name = "<CLASS>\n<title>" -> value = HWND, value2 = pid, index = tid */
+    WBS_WIN_OWNER,      /* a = HWND -> value2 = pid, index = tid (named windows only) */
 };
 #define WBS_WIN_SLOTS 65536
 

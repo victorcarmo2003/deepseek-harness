@@ -185,6 +185,8 @@ LRESULT send_w(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     wb_msg in;
     ULONG kind = 0;
     NTSTATUS st = NtUserSendMessage(hwnd, msg, wp, (ULONG_PTR)lp, 0, &result, &in, &kind);
+    if (st == STATUS_INVALID_HANDLE && NT_SUCCESS(NtUserSendRemoteMessage(hwnd, msg, wp, (ULONG_PTR)lp, 0, &result)))
+        return (LRESULT)result;                       /* a window of another process */
     for (;;) {
         if (!NT_SUCCESS(st)) { set_nt_error(st); return 0; }
         if (kind == WB_SEND_LOCAL) return call_window(hwnd, msg, wp, lp);
@@ -223,8 +225,15 @@ USER BOOL SendNotifyMessageA(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 USER LRESULT SendMessageTimeoutW(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT flags, UINT timeout, DWORD_PTR *result)
 {
-    (void)flags; (void)timeout;
-    if (!win_valid(hwnd)) { set_error(ERROR_INVALID_WINDOW_HANDLE); return 0; }
+    (void)flags;
+    if (!win_valid(hwnd)) {
+        uint64_t r = 0;                               /* a window of another process */
+        NTSTATUS st = NtUserSendRemoteMessage(hwnd, msg, wp, (ULONG_PTR)lp, timeout ? timeout : 1, &r);
+        if (st == STATUS_TIMEOUT) { set_error(ERROR_TIMEOUT); return 0; }
+        if (!NT_SUCCESS(st)) { set_error(ERROR_INVALID_WINDOW_HANDLE); return 0; }
+        if (result) *result = (DWORD_PTR)r;
+        return 1;
+    }
     LRESULT r = send_w(hwnd, msg, wp, lp);
     if (result) *result = (DWORD_PTR)r;
     return 1;

@@ -909,6 +909,14 @@ static int name_eq(LPCWSTR a, LPCWSTR b)
 
 USER HWND FindWindowExW(HWND parent, HWND after, LPCWSTR cls, LPCWSTR title)
 {
+    if ((intptr_t)parent == -3) {                    /* HWND_MESSAGE: also other processes' (win_remote.c) */
+        HANDLE h = NULL;                             /* by class name (an atom class: not found) */
+        if (after || (cls && IS_INTRESOURCE(cls)) || !NT_SUCCESS(NtUserFindMessageWindow((PVOID)cls, (PVOID)title, &h))) {
+            set_error(ERROR_NOT_FOUND);
+            return NULL;
+        }
+        return (HWND)h;
+    }
     if (!parent) parent = (HWND)(uintptr_t)WB_HWND_DESKTOP;
     HWND h = after ? rel(after, WB_REL_NEXT) : rel(parent, WB_REL_CHILD);
     for (; h; h = rel(h, WB_REL_NEXT)) {

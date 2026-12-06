@@ -205,6 +205,7 @@ typedef struct {
     uint32_t   mon_scale;          /* top-level: its output's scale, 120ths (0: the primary's) */
     wb_rect    dpi_rect;           /* WM_DPICHANGED's suggested rect (the lParam points here) */
     int32_t    dpi_size[2];        /* WM_GETDPISCALEDSIZE's SIZE */
+    int        msgonly;            /* created with parent HWND_MESSAGE */
 } wwin;
 
 typedef struct entry {
@@ -381,6 +382,9 @@ void share_present_pending(void);      /* call without win_lock */
 NTSTATUS remote_get_surface(uint64_t hwnd, wb_surface_info *si);
 NTSTATUS remote_flush(uint64_t hwnd);
 NTSTATUS remote_window_long(uint64_t hwnd, LONG index, uint64_t *v);
+NTSTATUS remote_window_owner(uint64_t hwnd, uint32_t *pid, uint32_t *tid);
+void     win_name_sync(wwin *w, int gone);
+void     win_name_slot_init(void);          /* a slot for message-only windows, display or not */   /* win_lock held: a named message-only window */
 void flush_thread(uint32_t tid);
 uint64_t mk_flags(void);
 extern const wb_gui_host host_callbacks;

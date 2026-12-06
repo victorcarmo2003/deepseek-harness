@@ -121,6 +121,7 @@ NTSTATUS wb_NtUserCreateWindowEx(PVOID CreateStruct, PHANDLE Window, PVOID WndPr
     w_createstruct *cs = CreateStruct;
     if (!cs || !Window || !WndProc) return STATUS_ACCESS_VIOLATION;
     win_share_init();
+    if ((intptr_t)cs->hwndParent == -3) win_name_slot_init();   /* HWND_MESSAGE */
     pthread_mutex_lock(&win_lock);
     NTSTATUS st = STATUS_SUCCESS;
     wclass *c = find_class(cs->lpszClass);
@@ -153,6 +154,7 @@ NTSTATUS wb_NtUserCreateWindowEx(PVOID CreateStruct, PHANDLE Window, PVOID WndPr
     w->wndproc = c->wndproc;
     w->style = (uint32_t)cs->style;
     w->exstyle = cs->dwExStyle;
+    w->msgonly = (intptr_t)cs->hwndParent == -3;    /* HWND_MESSAGE */
     if (child) w->parent = (uint32_t)(uintptr_t)cs->hwndParent;
     else if (parent) w->owner = top_of(parent)->hwnd;
     w->wr = (wb_rect){ x, y, x + cx, y + cy };
@@ -167,6 +169,7 @@ NTSTATUS wb_NtUserCreateWindowEx(PVOID CreateStruct, PHANDLE Window, PVOID WndPr
     /* new top-levels go on top; children at the bottom, so creation order is tab order */
     z_place(w, child ? (wwin *)1 : NULL);
     get_queue(w->tid, 1);
+    win_name_sync(w, 0);
     *Window = (HANDLE)(uintptr_t)w->hwnd;
     *(void **)WndProc = w->wndproc;
 out:
@@ -206,6 +209,7 @@ NTSTATUS wb_NtUserDestroyWindow(HANDLE Window)
     wwin *p = is_child(w) && w->visible ? get_win(w->parent) : NULL;
     if (p) invalidate(p, &w->wr, 1);
     win_unpublish(w);
+    win_name_sync(w, 1);
     w->used = 0;
     free(w->text);
     free(w->extra);
@@ -524,6 +528,7 @@ NTSTATUS wb_NtUserSetWindowText(HANDLE Window, PVOID Text)
     WCHAR *t = wdup(Text);
     free(w->text);
     w->text = t;
+    win_name_sync(w, 0);
     char title[512];
     to_utf8(t, title, sizeof title);
     void *d = w->drv;
@@ -555,7 +560,13 @@ NTSTATUS wb_NtUserGetWindowThread(HANDLE Window, PULONG ThreadId, PULONG Process
     wwin *w = get_win((uint64_t)Window);
     ULONG t = w ? w->tid : 0;
     pthread_mutex_unlock(&win_lock);
-    if (!w) return STATUS_INVALID_HANDLE;
+    if (!w) {                                         /* a named window of another process */
+        uint32_t pid, tid;
+        if (!NT_SUCCESS(remote_window_owner((uint64_t)(uintptr_t)Window, &pid, &tid))) return STATUS_INVALID_HANDLE;
+        if (ThreadId) *ThreadId = tid;
+        if (ProcessId) *ProcessId = pid;
+        return STATUS_SUCCESS;
+    }
     if (ThreadId) *ThreadId = t;
     if (ProcessId) *ProcessId = (ULONG)getpid();
     return STATUS_SUCCESS;

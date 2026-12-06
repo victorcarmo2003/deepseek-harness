@@ -1,0 +1,13 @@
+msgwin: message-only windows across processes
+PASS  nothing found before the owner exists
+PASS  start the owner
+PASS  owner: FindWindowEx finds its own message window
+PASS  the owner made its window
+PASS  FindWindowEx(HWND_MESSAGE) finds the other process's window
+PASS  the class name does not care about case
+PASS  another title is not found
+PASS  GetWindowThreadProcessId names the owner
+PASS  WM_COPYDATA reaches the owner and its result comes back
+PASS  the owner saw the data and quit
+PASS  gone with its process
+msgwin: all checks passed
