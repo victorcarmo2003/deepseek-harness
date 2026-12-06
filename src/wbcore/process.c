@@ -13,6 +13,7 @@
  * process (and its main thread) object.
  *
  * An ELF image is a Linux program and runs as itself (create_host_process).
+ * On a pseudo console (conpty.c) the std streams are its terminal, in a new session.
  * Inheritable handles go along with bInheritHandles (inherit.c).
  * Not yet: OpenProcess by pid, job objects.
  *
@@ -32,7 +33,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <poll.h>
+#include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
@@ -245,7 +248,8 @@ static NTSTATUS finish_child(pid_t pid, int status_rd, int resume_wr, int ctl_rd
  * the host's git, prefix.c) runs as itself: no winbridge, the std handles
  * as fds 0/1/2, the command line split with the MSVC rules, arguments and
  * the directory that are Windows paths turned into Unix ones. It sees the
- * host's environment plus the GIT_* variables of the Windows block. Its
+ * host's environment plus the Windows block's own variables (TERM, PS1,
+ * GIT_*...; not Windows' system ones, win_own_var), paths translated. Its
  * exit code is its exit status (8 bits).
  */
 
@@ -325,6 +329,26 @@ static int is_elf(const char *path)
     return r;
 }
 
+/* variables of a Windows environment that only mean something there (or
+ * that the host's own value must win over): a Linux program keeps the
+ * host's PATH, HOME, temporary directory... */
+static int win_own_var(const char *name, size_t n)
+{
+    static const char *const own[] = {
+        "ALLUSERSPROFILE", "APPDATA", "CommonProgramFiles", "CommonProgramFiles(x86)", "CommonProgramW6432",
+        "COMPUTERNAME", "ComSpec", "DriverData", "HOME", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "LOGONSERVER",
+        "NUMBER_OF_PROCESSORS", "OLDPWD", "OS", "PATH", "PATHEXT", "ProgramData", "ProgramFiles",
+        "ProgramFiles(x86)", "ProgramW6432", "PSModulePath", "PUBLIC", "PWD", "SESSIONNAME", "SHELL",
+        "SystemDrive", "SystemRoot", "TEMP", "TMP", "TMPDIR", "USERDOMAIN", "USERDOMAIN_ROAMINGPROFILE",
+        "USERNAME", "USERPROFILE", "windir", "ELECTRON_RUN_AS_NODE",
+    };
+    if (name[0] == '=') return 1;                      /* =C: (per-drive directories) */
+    if (n > 10 && !strncasecmp(name, "PROCESSOR_", 10)) return 1;
+    for (size_t i = 0; i < sizeof own / sizeof *own; i++)
+        if (strlen(own[i]) == n && !strncasecmp(name, own[i], n)) return 1;
+    return 0;
+}
+
 static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe,
                                     PHANDLE ProcessHandle, PHANDLE ThreadHandle, PVOID ClientId)
 {
@@ -370,7 +394,7 @@ static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe
         if (cwd[0] && (stat(cwd, &cs) || !S_ISDIR(cs.st_mode))) { free_strv(argv); return STATUS_NOT_A_DIRECTORY; }
     }
 
-    /* the host's environment, then GIT_* from the Windows block */
+    /* the host's environment, then what the Windows block adds (win_own_var) */
     extern char **environ;
     size_t ne = 0, nw = 0;
     while (environ[ne]) ne++;
@@ -388,9 +412,9 @@ static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe
         size_t s = i;
         while (i < envn && env[i]) i++;
         char v[PATH_MAX * 2];
-        if (i - s > 4 && env[s] == 'G' && env[s + 1] == 'I' && env[s + 2] == 'T' && env[s + 3] == '_' && wb_utf16_to_utf8(env + s, i - s, v, sizeof v) >= 0) {
+        if (wb_utf16_to_utf8(env + s, i - s, v, sizeof v) >= 0) {
             char *eq = strchr(v, '=');
-            if (eq) {
+            if (eq && eq != v && !win_own_var(v, (size_t)(eq - v))) {
                 char *val = host_arg(eq + 1);
                 size_t nl = (size_t)(eq - v);
                 for (size_t j = 0; j < k; j++)          /* replaces the host's own value */
@@ -405,14 +429,21 @@ static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe
     envp[k] = NULL;
 
     int std_fd[3] = { handle_fd(pp->StdInput, 0), handle_fd(pp->StdOutput, 1), handle_fd(pp->StdError, 2) };
+    int tty = -1;
+    if (pp->PseudoConsole) {                           /* the console's terminal instead */
+        NTSTATUS ts;
+        if ((tty = wb_pcon_slave(pp->PseudoConsole, &ts)) < 0) { free_strv(argv); free_strv(envp); return ts; }
+        std_fd[0] = std_fd[1] = std_fd[2] = tty;
+    }
     int status_pipe[2];                                /* never written: the reaper takes the exit status */
-    if (pipe2(status_pipe, O_CLOEXEC) < 0) { free_strv(argv); free_strv(envp); return wb_errno_to_status(errno); }
+    if (pipe2(status_pipe, O_CLOEXEC) < 0) { if (tty >= 0) close(tty); free_strv(argv); free_strv(envp); return wb_errno_to_status(errno); }
     close(status_pipe[1]);
 
     pid_t pid = fork();
     if (pid == 0) {
         int s0 = fcntl(std_fd[0], F_DUPFD, 110), s1 = fcntl(std_fd[1], F_DUPFD, 110), s2 = fcntl(std_fd[2], F_DUPFD, 110);
         dup2(s0, 0); dup2(s1, 1); dup2(s2, 2);
+        if (tty >= 0) { setsid(); ioctl(0, TIOCSCTTY, 0); }
         if (cwd[0] && chdir(cwd)) _exit(127);
         sigset_t none;
         sigemptyset(&none);
@@ -428,6 +459,7 @@ static NTSTATUS create_host_process(const WB_PROCESS_PARAMS *pp, const char *exe
     }
     free_strv(argv);
     free_strv(envp);
+    if (tty >= 0) close(tty);
     if (pid < 0) { close(status_pipe[0]); return wb_errno_to_status(err); }
     return finish_child(pid, status_pipe[0], -1, -1, 0, ProcessHandle, ThreadHandle, ClientId);
 }
@@ -484,10 +516,21 @@ NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE T
     int ctl[2] = { -1, -1 };                          /* handle duplication into and out of the child */
     if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, ctl) < 0) ctl[0] = ctl[1] = -1;
     int std_fd[3] = { handle_fd(pp->StdInput, 0), handle_fd(pp->StdOutput, 1), handle_fd(pp->StdError, 2) };
+    int tty = -1;
+    if (pp->PseudoConsole) {                           /* the console's terminal instead */
+        if ((tty = wb_pcon_slave(pp->PseudoConsole, &st)) < 0) {
+            close(mfd); close(status_pipe[0]); close(status_pipe[1]);
+            if (suspended) { close(resume_pipe[0]); close(resume_pipe[1]); }
+            if (ctl[0] >= 0) { close(ctl[0]); close(ctl[1]); }
+            wb_inherit_free(&inh);
+            return st;
+        }
+        std_fd[0] = std_fd[1] = std_fd[2] = tty;
+    }
 
     /* argv / envp prepared before fork (only async-signal-safe calls after it) */
     char self[PATH_MAX];
-    if (wb_self_exe(self, sizeof self) < 0) { close(mfd); close(status_pipe[0]); close(status_pipe[1]); wb_inherit_free(&inh); return STATUS_UNSUCCESSFUL; }
+    if (wb_self_exe(self, sizeof self) < 0) { if (tty >= 0) close(tty); close(mfd); close(status_pipe[0]); close(status_pipe[1]); wb_inherit_free(&inh); return STATUS_UNSUCCESSFUL; }
     char *argv[] = { self, exe, NULL };
     extern char **environ;
     size_t ne = 0;
@@ -516,12 +559,14 @@ NTSTATUS wb_NtWbCreateProcess(PVOID Parameters, PHANDLE ProcessHandle, PHANDLE T
         if (suspended) dup2(resume_pipe[0], 102);
         if (ctl[1] >= 0) dup2(ctl[1], 99);
         dup2(s0, 0); dup2(s1, 1); dup2(s2, 2);         /* dup2 clears close-on-exec */
+        if (tty >= 0) { setsid(); ioctl(0, TIOCSCTTY, 0); }
         for (size_t i = 0; i < inh.nfds; i++) fcntl(inh.fds[i], F_SETFD, 0);   /* inherited handles (>= 103) */
         execve(self, argv, envp);
         _exit(127);
     }
     free(envp);
     close(mfd);
+    if (tty >= 0) close(tty);
     if (pid > 0 && getenv("WB_DEBUG")) {                 /* which child is which pid */
         char line[4096];
         size_t n = 0;

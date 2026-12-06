@@ -90,6 +90,19 @@ static void ensure_host_program(const char *name)
     }
 }
 
+/* C:\<name> -> the host's /<name>: Unix paths that apps written for both
+ * systems use as they are ("/bin/bash", "/usr/bin/env") resolve on the
+ * current drive, which is often C:. Only made where nothing is. */
+static void ensure_host_dir(const char *name)
+{
+    char lnk[PATH_MAX + 64], target[64];
+    snprintf(lnk, sizeof lnk, "%s/drive_c/%s", prefix, name);
+    snprintf(target, sizeof target, "/%s", name);
+    struct stat st;
+    if (lstat(lnk, &st) == 0 || stat(target, &st) != 0 || !S_ISDIR(st.st_mode)) return;
+    if (symlink(target, lnk) != 0) { /* stays without it */ }
+}
+
 int wb_prefix_init(void)
 {
     const char *env = getenv("WB_PREFIX");
@@ -131,6 +144,7 @@ int wb_prefix_init(void)
     }
 
     if (!getenv("WB_NO_HOST_GIT")) ensure_host_program("git");
+    if (!getenv("WB_NO_HOST_DIRS")) { ensure_host_dir("bin"); ensure_host_dir("usr"); }
 
     snprintf(p, sizeof p, "%s/.version", prefix);
     FILE *f = fopen(p, "r");

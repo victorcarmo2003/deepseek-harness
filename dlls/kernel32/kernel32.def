@@ -26,6 +26,9 @@ EXPORTS
     CreatePipe
     CreateProcessA
     CreateProcessW
+    CreatePseudoConsole
+    ClosePseudoConsole
+    ResizePseudoConsole
     DuplicateHandle
     GetExitCodeProcess
     GetHandleInformation

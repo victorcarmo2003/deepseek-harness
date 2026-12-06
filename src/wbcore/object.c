@@ -69,6 +69,9 @@ void wb_obj_release(wb_object *o)
     case WB_OBJ_JOB:
         wb_job_destroy(o);
         break;
+    case WB_OBJ_PCON:
+        wb_pcon_destroy(o);
+        break;
     case WB_OBJ_MUTANT:
         wb_mutant_destroy(o);
         break;
@@ -335,7 +338,7 @@ NTSTATUS wb_NtQueryObject(HANDLE Handle, ULONG ObjectInformationClass, PVOID Obj
             [WB_OBJ_FILE] = "File", [WB_OBJ_EVENT] = "Event", [WB_OBJ_MUTANT] = "Mutant",
             [WB_OBJ_SEMAPHORE] = "Semaphore", [WB_OBJ_THREAD] = "Thread", [WB_OBJ_SECTION] = "Section",
             [WB_OBJ_KEY] = "Key", [WB_OBJ_PROCESS] = "Process", [WB_OBJ_IOCP] = "IoCompletion",
-            [WB_OBJ_TIMER] = "Timer", [WB_OBJ_JOB] = "Job",
+            [WB_OBJ_TIMER] = "Timer", [WB_OBJ_JOB] = "Job", [WB_OBJ_PCON] = "PseudoConsole",
         };
         int type;
         if (Handle == NtCurrentProcess()) type = WB_OBJ_PROCESS;

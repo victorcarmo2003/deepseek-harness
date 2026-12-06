@@ -198,6 +198,14 @@ static int is_known_dll(const WCHAR *name)
            !wb_wcsicmp(name, u"kernelbase.dll");
 }
 
+/* DLLs apps bring along that drive Windows' own internals (node-pty's
+ * conpty.dll starts Windows' console host): WinBridge's own is loaded,
+ * whatever path the app gives */
+static int is_builtin_only(const WCHAR *name)
+{
+    return !wb_wcsicmp(name, u"conpty.dll");
+}
+
 static int has_path(const WCHAR *in, size_t n)
 {
     for (size_t i = 0; i < n; i++) if (in[i] == '\\' || in[i] == '/') return 1;
@@ -598,15 +606,16 @@ static NTSTATUS load_internal(const WCHAR *name, size_t n, LDR_DATA_TABLE_ENTRY 
     NTSTATUS st = STATUS_DLL_NOT_FOUND;
     void *base = NULL;
 
-    if (has_path(name, n) && !apiset) {
+    int builtin = is_builtin_only(base_name);
+    if (has_path(name, n) && !apiset && !builtin) {
         size_t k = n < 299 ? n : 299;
         memcpy(path, name, k * 2);
         path[k] = 0;
         st = map_file(path, &base);
     } else {
-        if (search_path && !is_known_dll(base_name))  /* 0. the caller's DllPath */
+        if (search_path && !is_known_dll(base_name) && !builtin)  /* 0. the caller's DllPath */
             st = map_from_search_path(base_name, path, &base);
-        if (!NT_SUCCESS(st) && !is_known_dll(base_name)) {  /* 1. directory of the exe */
+        if (!NT_SUCCESS(st) && !is_known_dll(base_name) && !builtin) {  /* 1. directory of the exe */
             const UNICODE_STRING *img = (const UNICODE_STRING *)(nt_params() + PARAMS_IMAGE_PATH_NAME);
             size_t len = img->Length / 2, cut = 0;
             for (size_t i = 0; i < len; i++) if (img->Buffer[i] == '\\') cut = i + 1;

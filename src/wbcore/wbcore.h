@@ -26,6 +26,7 @@ typedef enum {
     WB_OBJ_IOCP,
     WB_OBJ_TIMER,
     WB_OBJ_JOB,
+    WB_OBJ_PCON,             /* pseudo console (conpty.c) */
 } wb_obj_type;
 
 struct wb_sock;
@@ -128,6 +129,7 @@ struct wb_object {
         } process;
         wb_thread_state thread;
         struct wb_job *job;                    /* job.c */
+        struct wb_pcon *pcon;                  /* conpty.c */
     } u;
 };
 
@@ -271,6 +273,8 @@ NTSTATUS wb_remote_close(wb_object *proc, HANDLE h);
 void     wb_child_start_control(int fd);   /* child: serve the creator's requests on fd */
 wb_object *wb_process_ref(HANDLE h, NTSTATUS *st);   /* process handle or NtCurrentProcess() (process.c) */
 void       wb_job_destroy(wb_object *o);                 /* job.c */
+void       wb_pcon_destroy(wb_object *o);                /* conpty.c */
+int        wb_pcon_slave(HANDLE Console, NTSTATUS *st);  /* conpty.c: a new fd on the terminal */
 void       wb_job_on_child(wb_object *p, int breakaway);
 NTSTATUS wb_sync_share(wb_object *o);      /* unnamed event/mutant/semaphore -> wbserver (sync.c) */
 

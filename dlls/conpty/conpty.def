@@ -1,0 +1,12 @@
+; conpty.dll exports (Windows Terminal's pseudo console library, as apps ship it)
+LIBRARY conpty.dll
+EXPORTS
+    ConptyCreatePseudoConsole
+    ConptyCreatePseudoConsoleAsUser
+    ConptyResizePseudoConsole
+    ConptyClosePseudoConsole
+    ConptyClosePseudoConsoleTimeout
+    ConptyClearPseudoConsole
+    ConptyShowHidePseudoConsole
+    ConptyReparentPseudoConsole
+    ConptyReleasePseudoConsole

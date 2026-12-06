@@ -21,6 +21,7 @@ typedef struct {
     SIZE_T         HandleCount;
     const void    *RuntimeData;      /* STARTUPINFO lpReserved2 (the CRT's inherited fd table), NULL = none */
     SIZE_T         RuntimeDataSize;  /* cbReserved2 */
+    HANDLE         PseudoConsole;    /* PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE: its terminal is the std streams, NULL = none */
 } WB_PROCESS_PARAMS;
 
 #define WB_PROCESS_SUSPENDED 0x1

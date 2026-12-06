@@ -177,3 +177,6 @@
 146 stub  NtResumeProcess(HANDLE ProcessHandle)
 147 impl  NtUserFindMessageWindow(PVOID ClassName, PVOID Title, PHANDLE Window)
 148 impl  NtUserSendRemoteMessage(HANDLE Window, ULONG Msg, ULONG_PTR WParam, ULONG_PTR LParam, ULONG Timeout, PVOID Result)
+149 impl  NtWbCreatePseudoConsole(HANDLE Input, HANDLE Output, ULONG Size, ULONG Flags, PHANDLE Console)
+150 impl  NtWbResizePseudoConsole(HANDLE Console, ULONG Size)
+151 impl  NtWbReleasePseudoConsole(HANDLE Console)

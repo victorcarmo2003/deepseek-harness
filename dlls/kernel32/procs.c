@@ -149,6 +149,7 @@ static int ends_with_i(const WCHAR *s, const char *ext)
 #endif
 #define EXTENDED_STARTUPINFO_PRESENT     0x00080000
 #define PROC_THREAD_ATTRIBUTE_HANDLE_LIST 0x00020002
+#define PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE 0x00020016
 
 typedef struct {
     DWORD max, count;
@@ -269,6 +270,12 @@ K32 BOOL CreateProcessW(LPCWSTR app, LPWSTR cmdline, LPSECURITY_ATTRIBUTES psa, 
         pp.RuntimeDataSize = *(WORD *)((uint8_t *)si + 0x42);
     }
     if (flags & CREATE_SUSPENDED) pp.Flags |= WB_PROCESS_SUSPENDED;
+    /* STARTUPINFOEX: PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE puts the child on that console */
+    if (si && (flags & EXTENDED_STARTUPINFO_PRESENT) && *(DWORD *)si >= 0x70) {
+        const attr_list *al = *(attr_list *const *)((uint8_t *)si + 0x68);
+        for (DWORD i = 0; al && i < al->count; i++)
+            if (al->e[i].attr == PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE) pp.PseudoConsole = al->e[i].value;
+    }
     if (inherit) {
         pp.Flags |= WB_PROCESS_INHERIT;
         /* STARTUPINFOEX: PROC_THREAD_ATTRIBUTE_HANDLE_LIST limits what is inherited */
@@ -373,3 +380,47 @@ K32 BOOL SetHandleInformation(HANDLE h, DWORD mask, DWORD flags)
     st = NtSetInformationObject(h, 4, f, sizeof f);
     return NT_SUCCESS(st) ? TRUE : k32_fail(st);
 }
+
+/* ---------------- pseudo consoles (wbcore conpty.c: a Linux pty) ---------------- */
+
+typedef void *HPCON;
+#ifndef S_OK
+#define S_OK         ((HRESULT)0)
+#endif
+#ifndef E_FAIL
+#define E_FAIL       ((HRESULT)0x80004005)
+#endif
+#ifndef E_INVALIDARG
+#define E_INVALIDARG ((HRESULT)0x80070057)
+#endif
+
+static HRESULT pcon_hr(NTSTATUS st)
+{
+    if (NT_SUCCESS(st)) return S_OK;
+    DWORD e = RtlNtStatusToDosError(st);
+    return e ? (HRESULT)(0x80070000u | (e & 0xFFFF)) : E_FAIL;
+}
+
+/* COORD is passed by value: X (columns) in the low word, Y (rows) in the high one */
+K32 HRESULT CreatePseudoConsole(DWORD size, HANDLE in, HANDLE out, DWORD flags, HPCON *pc)
+{
+    if (!pc) return E_INVALIDARG;
+    *pc = NULL;
+    if ((int16_t)(size & 0xFFFF) < 1 || (int16_t)(size >> 16) < 1) return E_INVALIDARG;
+    HANDLE h = NULL;
+    HRESULT hr = pcon_hr(NtWbCreatePseudoConsole(in, out, size, flags, &h));
+    if (hr >= 0) *pc = h;
+    return hr;
+}
+
+K32 HRESULT ResizePseudoConsole(HPCON pc, DWORD size)
+{
+    if (!pc || (int16_t)(size & 0xFFFF) < 1 || (int16_t)(size >> 16) < 1) return E_INVALIDARG;
+    return pcon_hr(NtWbResizePseudoConsole(pc, size));
+}
+
+K32 void ClosePseudoConsole(HPCON pc)
+{
+    if (pc) NtClose(pc);
+}
+

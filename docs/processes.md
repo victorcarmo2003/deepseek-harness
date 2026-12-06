@@ -116,13 +116,31 @@ Uma imagem que é um arquivo ELF roda como ela mesma, sem `winbridge` (`create_h
 - Os handles std viram os fds 0/1/2, como num filho Windows.
 - A linha de comando é dividida com as regras do MSVC (`CommandLineToArgvW`), e o `argv[0]` é o nome do binário.
 - Argumentos que são caminhos do Windows (`C:\x`, `C:/x`, `\\?\C:\x`, e o valor de `--opt=C:\x`) viram caminhos Unix pela tradução de sempre; o resto passa como está. O diretório de trabalho também; se ele não existe, o `CreateProcess` falha com `ERROR_DIRECTORY`, como no Windows.
-- O ambiente é o do host (`PATH`, `HOME`, certificados) mais as variáveis `GIT_*` do bloco do Windows (com o mesmo tratamento de caminhos).
+- O ambiente é o do host (`PATH`, `HOME`, certificados) mais as variáveis do bloco do Windows (`TERM`, `PS1`, `PROMPT_COMMAND`, `GIT_*`...), com valores que são caminhos do Windows traduzidos. As de sistema do Windows (`Path`, `TEMP`, `APPDATA`, `USERPROFILE`, `ComSpec`, `PROCESSOR_*`... e `HOME`, `SHELL`, `PWD`) ficam com o valor do host ou de fora (`win_own_var`).
 - O código de saída é o status de saída do processo (8 bits): o reaper não recebe nada pelo pipe de status e usa o `waitpid`.
 - A saída do programa não é traduzida: um `git rev-parse --show-toplevel` imprime um caminho Unix.
 
 O prefixo tem `C:\windows\system32\git.exe`, um link para o `git` achado no `PATH` do host (`src/wbcore/prefix.c`, refeito se ficar quebrado; um arquivo de verdade ali fica como está; `WB_NO_HOST_GIT=1` não cria). Com ele, o pnpm instala dependências de repositórios git (`https://github.com/<dono>/<repo>`): o resolvedor roda `git ls-remote`, e sem git ele travava. Teste: `host_exec` (links para `printf`, `pwd` e `false` do host).
 
+O prefixo também tem `C:\bin` e `C:\usr`, links para `/bin` e `/usr` do host (só criados onde não há nada; `WB_NO_HOST_DIRS=1` não cria): apps feitos para os dois sistemas usam caminhos Unix como estão (o DSH abre `/bin/bash`), e um caminho começado por `/` é resolvido no drive atual, que muitas vezes é o C:.
+
+## Pseudo consoles (ConPTY)
+
+`CreatePseudoConsole`, `ResizePseudoConsole` e `ClosePseudoConsole` (kernel32) e o `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE` do `CreateProcess` usam um pty do Linux (`src/wbcore/conpty.c`). Os terminais de apps Electron (node-pty) dependem disso.
+
+- O master fica no processo que criou o console, com duas threads: uma copia o pipe de entrada para o pty, a outra copia a saída do pty para o pipe de saída. Os pipes são duplicados, e quem chamou pode fechar os seus.
+- O processo criado com o atributo recebe o slave como fds 0, 1 e 2 e como terminal de controle, numa sessão nova. Vale para programas do Linux e do Windows. Com isso funcionam `isatty`, `stty size`, eco, Enter (`\r` vira `\n`), Ctrl+C (0x03 manda SIGINT) e SIGWINCH no `ResizePseudoConsole`.
+- O tamanho é o `COORD`, colunas e linhas. O terminal é UTF-8 e a tecla de apagar é DEL, como a que os terminais do Windows mandam.
+- Enquanto o console existe, o slave fica aberto, e a saída não termina quando o programa sai, como no Windows. O `ClosePseudoConsole` fecha o master: o terminal desliga (SIGHUP para a sessão) e o pipe de saída termina.
+- `conpty.dll` (`dlls/conpty`): o node-pty traz a do Windows Terminal, que abre o `OpenConsole.exe`. O loader carrega sempre a nossa, de qualquer caminho (`is_builtin_only` em `dlls/ntdll/ldr.c`).
+  - As funções `Conpty*` são as mesmas do kernel32.
+  - `ConptyReleasePseudoConsole` (`NtWbReleasePseudoConsole`) solta o slave: a saída termina quando o último programa no terminal sai, que é quando o console do Windows Terminal também sai. É assim que o node-pty fica sabendo que o processo acabou.
+  - Mostrar, esconder ou reparentar a janela do console não faz nada.
+
+Teste: `conpty` (um `sh` do host no console: tamanho, resize, entrada com eco, Ctrl+C, fim da saída, `conpty.dll` de qualquer caminho).
+
 ## Ainda falta
 
+- Pseudo console para programas do Windows que usam a API de console (`ReadConsoleInput`, `SetConsoleMode`, buffer de tela): eles recebem o pty como arquivo, e só o texto passa.
 - Herança de threads, sockets, chaves de registro, portas de completion e timers; `OpenProcess` por PID; jobs com nome entre processos e mensagens de job na porta de completion. Objetos com nome, registro e named pipes já são compartilhados pelo wbserver ([ipc.md](ipc.md)).
 - `NtTerminateProcess(NULL)` ("todas as threads menos esta") e matar outra thread do mesmo processo.

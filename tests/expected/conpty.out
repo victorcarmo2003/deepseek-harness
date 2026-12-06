@@ -1,0 +1,16 @@
+conpty: pseudo consoles on a Linux terminal
+PASS  link sh.exe -> Z:\usr\bin\sh
+PASS  kernel32 exports the pseudo console functions
+PASS  CreatePseudoConsole 100x30
+PASS  a 0x0 console is E_INVALIDARG
+  shell said: 30 100\r\nterminal\r\n
+PASS  the shell's std streams are a terminal of the console's size
+PASS  ResizePseudoConsole 120x40
+PASS  the terminal has the new size
+  typed: hello\r\ngot:hello\r\n
+PASS  input is typed and echoed, Enter is a newline
+PASS  Ctrl+C in the input interrupts the program
+PASS  ClosePseudoConsole ends the output pipe
+PASS  conpty.dll from any path is WinBridge's
+PASS  cleanup
+conpty: all checks passed

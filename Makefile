@@ -17,7 +17,7 @@ HOST_SRCS := src/main.c src/loader/image.c \
              src/wbcore/teb.c src/wbcore/file.c src/wbcore/memory.c src/wbcore/path.c \
              src/wbcore/section.c src/wbcore/signal.c src/wbcore/prefix.c src/wbcore/kuser.c \
              src/wbcore/registry.c src/wbcore/process.c src/wbcore/inherit.c src/wbcore/shellopen.c src/wbcore/server.c src/wbcore/server_client.c \
-             src/wbcore/registry_client.c src/wbcore/pipe.c src/wbcore/job.c src/wbcore/window.c \
+             src/wbcore/registry_client.c src/wbcore/pipe.c src/wbcore/job.c src/wbcore/conpty.c src/wbcore/window.c \
              src/wbcore/win_core.c src/wbcore/win_surface.c src/wbcore/win_remote.c src/wbcore/win_input.c \
              src/wbcore/win_message.c src/wbcore/win_state.c src/wbcore/win_dpi.c src/wbcore/win_gl.c \
              src/wbcore/win_vk.c src/wbcore/iocp.c src/wbcore/sock.c src/wbcore/netinfo.c src/wbcore/crypto.c src/wbcore/audio.c \
@@ -69,7 +69,7 @@ TEST_EXES := $(BUILD)/tests/hello.exe $(BUILD)/tests/nt_basic.exe $(BUILD)/tests
              $(BUILD)/tests/audio_basic.exe $(BUILD)/tests/thread_ext.exe $(BUILD)/tests/inherit.exe \
              $(BUILD)/tests/shellexec.exe $(BUILD)/tests/exit_threads.exe $(BUILD)/tests/winhttp_basic.exe \
              $(BUILD)/tests/job_basic.exe $(BUILD)/tests/dwrite_basic.exe $(BUILD)/tests/tp_timer.exe $(BUILD)/tests/afd_poll.exe \
-             $(BUILD)/tests/host_exec.exe $(BUILD)/tests/msgwin.exe $(BUILD)/tests/filedialog.exe
+             $(BUILD)/tests/host_exec.exe $(BUILD)/tests/conpty.exe $(BUILD)/tests/msgwin.exe $(BUILD)/tests/filedialog.exe
 TEST_DLLS := $(BUILD)/tests/ldr_dll.dll $(BUILD)/tests/ldr_dll2.dll $(BUILD)/tests/child.exe $(BUILD)/tests/gui_demo.exe \
              $(BUILD)/tests/gui_demo7b.exe $(BUILD)/tests/qt_core.exe $(BUILD)/tests/qt_hello.exe
 # Roblox Studio's own Qt/MSVC CRT (tests/qt_core.c, qt_hello.c): run only when an install is found
@@ -307,6 +307,8 @@ SIMPLE_DLLS += combase rpcrt4
 SIMPLE_DLLS += mmdevapi msacm32 msdmo mfplat evr
 SIMPLE_DLLS += powrprof shlwapi dbghelp gdiplus comctl32 winhttp
 SIMPLE_DLLS += oleacc uiautomationcore psapi
+# deepseek-harness fork: pseudo consoles for apps that ship conpty.dll (node-pty)
+SIMPLE_DLLS += conpty
 # deepseek-harness fork: a ucrtbase for apps that do not bring theirs (msvcrt + UCRT-only entry points)
 SIMPLE_DLLS += ucrtbase
 # Direct3D: DXVK when its source is there (phase 8b), else the placeholders that fail
@@ -491,7 +493,7 @@ $(BUILD)/tests/proc_basic.exe: tests/proc_basic.c $(LIB)/libkernel32.a
 	@mkdir -p $(dir $@)
 	$(MINGW) $(TEST_CFLAGS) -Wl,-e,start -o $@ $< $(LIB)/libkernel32.a
 
-$(BUILD)/tests/thread_ext.exe $(BUILD)/tests/tp_timer.exe $(BUILD)/tests/host_exec.exe: $(BUILD)/tests/%.exe: tests/%.c $(LIB)/libkernel32.a
+$(BUILD)/tests/thread_ext.exe $(BUILD)/tests/tp_timer.exe $(BUILD)/tests/host_exec.exe $(BUILD)/tests/conpty.exe: $(BUILD)/tests/%.exe: tests/%.c $(LIB)/libkernel32.a
 	@mkdir -p $(dir $@)
 	$(MINGW) $(TEST_CFLAGS) -Wl,-e,start -o $@ $< $(LIB)/libkernel32.a
 
